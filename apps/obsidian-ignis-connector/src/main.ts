@@ -3377,7 +3377,7 @@ export class ConnectorSettings extends PluginSettingTab {
               // Clear only after the server has verified the token.
               draft.token = "";
               tokenInput.value = "";
-              button.setButtonText("Connected");
+              button.setButtonText("Connection verified");
               syncButton?.setDisabled(false);
               recheckButton?.setDisabled(false);
               renderMode();
