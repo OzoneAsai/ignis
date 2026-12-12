@@ -2330,6 +2330,10 @@ export default class IgnisConnector extends Plugin {
           await this.writeLocal(remote.path, isMarkdown(remote.path) ?
             new TextDecoder().decode(data) : data);
           this.saveBase(remote.path, remote);
+          downloadedRemote++;
+          if (downloadedRemote === 1 || downloadedRemote % 10 === 0) {
+            updateRemoteProgress();
+          }
         }
         await this.persistSettings();
       }
