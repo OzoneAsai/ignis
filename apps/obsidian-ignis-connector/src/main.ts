@@ -522,6 +522,7 @@ export default class IgnisConnector extends Plugin {
   private undoReviewModal: UndoReviewModal | null = null;
   private unmountMobileNavbar: (() => void) | null = null;
   private statusText = "Not connected";
+  private readonly statusObservers = new Set<(value: string) => void>();
   private timer: number | null = null;
   private lastError = "";
   private live!: NativeYjs;
@@ -1574,9 +1575,17 @@ export default class IgnisConnector extends Plugin {
       (this.settings.authMode === "tailnet" && !!this.settings.deviceId ||
        /^ignis_dev_[A-Za-z0-9_-]{43}$/.test(this.token)));
   }
+  onSyncStatus(listener: (value: string) => void): () => void {
+    this.statusObservers.add(listener);
+    return () => { this.statusObservers.delete(listener); };
+  }
   private showStatus(status: string) {
     this.statusText = status;
     this.renderStatus();
+    const visible = this.getCurrentStatus();
+    for (const listener of this.statusObservers) {
+      try { listener(visible); } catch { /* Presentation cannot interrupt Sync. */ }
+    }
   }
   private renderStatus() {
     const shown = this.getCurrentStatus();
@@ -2173,9 +2182,19 @@ export default class IgnisConnector extends Plugin {
       );
       const manifest = await this.api("/vaults/" + vaultId + "/manifest") as Manifest;
       if (!await this.verifyJournal(manifest, startingCursor)) return;
+      this.showStatus("Syncing · history " + startingCursor + "/" + manifest.vaultSeq);
       const changes = await readChangesThrough(startingCursor, manifest.vaultSeq,
-        (since, limit) => this.api("/vaults/" + vaultId +
-          "/changes?since=" + since + "&limit=" + limit));
+        async (since, limit) => {
+          const page = await this.api("/vaults/" + vaultId +
+            "/changes?since=" + since + "&limit=" + limit);
+          const entries = (page as { changes?: Array<{ seq: number }> }).changes;
+          const latest = entries?.[entries.length - 1]?.seq;
+          if (Number.isSafeInteger(latest)) {
+            this.showStatus("Syncing · history " +
+              Math.min(latest!, manifest.vaultSeq) + "/" + manifest.vaultSeq);
+          }
+          return page;
+        });
       this.settings.tombstoneProofs = retainDeletionProofs(
         this.settings.tombstoneProofs || {}, baselineAtManifest, changes);
       // Preserve deletion evidence before advancing the journal frontier.
@@ -2192,8 +2211,17 @@ export default class IgnisConnector extends Plugin {
           .filter((issue) => migrationNeedsPreservation(issue.reason))
           .map((issue) => issue.path)
       );
+      const totalRemote = manifest.files.filter(file => this.canShare(file.path)).length;
+      let checkedRemote = 0;
+      let downloadedRemote = 0;
+      const updateRemoteProgress = () => this.showStatus("Syncing · checking files " +
+        checkedRemote + "/" + totalRemote + " · " + downloadedRemote + " downloaded");
+      if (totalRemote) updateRemoteProgress();
       for (const remote of manifest.files) {
         if (!this.canShare(remote.path)) continue;
+        checkedRemote++;
+        if (checkedRemote === 1 || checkedRemote % 25 === 0 ||
+            checkedRemote === totalRemote) updateRemoteProgress();
         remotePaths.add(remote.path);
         if (remote.size > MAX_FILE_BYTES) {
           report(remote.path, "Attachment exceeds preview size limit");
@@ -2258,6 +2286,10 @@ export default class IgnisConnector extends Plugin {
           await this.writeLocal(remote.path, isMarkdown(remote.path) ?
             new TextDecoder().decode(data) : data);
           this.saveBase(remote.path, remote);
+          downloadedRemote++;
+          if (downloadedRemote === 1 || downloadedRemote % 10 === 0) {
+            updateRemoteProgress();
+          }
         } else if (!base) {
           if (localDigest === remote.hash) {
             // Same visible bytes can converge without replaying an obsolete
@@ -2949,6 +2981,7 @@ class MigrationModal extends Modal {
 export class ConnectorSettings extends PluginSettingTab {
   private sharingEvents: EventRef[] = [];
   private sharingTimer: number | null = null;
+  private unsubscribeSyncStatus: (() => void) | null = null;
   private viewEpoch = 0;
 
   constructor(app: any, private readonly plugin: IgnisConnector) {
@@ -2957,6 +2990,8 @@ export class ConnectorSettings extends PluginSettingTab {
 
   private stopSharingUpdates() {
     this.viewEpoch++;
+    this.unsubscribeSyncStatus?.();
+    this.unsubscribeSyncStatus = null;
     if (this.sharingTimer !== null) window.clearTimeout(this.sharingTimer);
     this.sharingTimer = null;
     for (const ref of this.sharingEvents) this.app?.vault?.offref?.(ref);
@@ -3363,6 +3398,17 @@ export class ConnectorSettings extends PluginSettingTab {
         b.setButtonText("Sync").setDisabled(!state.ready)
           .onClick(() => void this.plugin.syncNow());
       });
+    // Connection confirmation is not Sync completion. Keep the actual
+    // per-device phase visible while this settings tab is open on mobile.
+    const liveStatus = containerEl.createDiv({ cls: "ignis-sync-live-status" });
+    liveStatus.setAttr("role", "status");
+    liveStatus.setAttr("aria-live", "polite");
+    const renderLiveStatus = (value: string) =>
+      liveStatus.setText("Current sync: " + value);
+    renderLiveStatus(this.plugin.getCurrentStatus());
+    this.unsubscribeSyncStatus = this.plugin.onSyncStatus((value) => {
+      if (epoch === this.viewEpoch) renderLiveStatus(value);
+    });
     if (state.ready && this.plugin.settings.serverUrl && state.vaultId) {
       const link = this.plugin.settings.serverUrl + "/join/" +
         encodeURIComponent(state.vaultId);
