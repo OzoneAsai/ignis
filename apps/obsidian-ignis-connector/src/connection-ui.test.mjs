@@ -195,6 +195,10 @@ function setup({ ready = false } = {}) {
       return { ok: true, message: calm ? "Calm cursor active" : "Standard cursor restored" };
     }),
     getCurrentStatus: () => "Offline · local Vault retained",
+    onSyncStatus: listener => {
+      plugin.statusListener = listener;
+      return () => { if (plugin.statusListener === listener) plugin.statusListener = null; };
+    },
     openSyncIssues: vi.fn(),
     journalRecoveryInfo: () => null,
     recheckJournal: vi.fn(async()=>({ok:true,
@@ -247,10 +251,22 @@ function setup({ ready = false } = {}) {
     input.value = value;
     input.dispatchEvent(new Event("input", { bubbles: true }));
   };
-  return { plugin, inputs, connect, sync, feedback, type, containerEl: ui.containerEl };
+  return { plugin, ui, inputs, connect, sync, feedback, type, containerEl: ui.containerEl };
 }
 
 describe("native Obsidian one-button onboarding UI", () => {
+  it("shows real sync phase changes on mobile settings and detaches when hidden", () => {
+    const { plugin, ui, containerEl } = setup({ ready: true });
+    const indicator = containerEl.querySelector(".ignis-sync-live-status");
+    expect(indicator?.getAttribute("role")).toBe("status");
+    expect(indicator?.textContent).toContain("Offline");
+    plugin.statusListener?.("Syncing · history 500/8693");
+    expect(indicator?.textContent).toContain("history 500/8693");
+    plugin.statusListener?.("Syncing · checking files 150/2142 · 43 downloaded");
+    expect(indicator?.textContent).toContain("43 downloaded");
+    ui.hide();
+    expect(plugin.statusListener).toBeNull();
+  });
   it("schedules a newly created note immediately without waiting for another modify event", async () => {
     const plugin = new IgnisConnector();
     const listeners = new Map();
