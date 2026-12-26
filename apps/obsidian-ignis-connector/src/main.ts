@@ -3,6 +3,9 @@ import {
   editorInfoField, requestUrl, setIcon, type EventRef
 } from "obsidian";
 import { NativeYjs, type UndoReview } from "./live";
+import {
+  buildSplitRows, computeConflictDiff, type DiffOp, type InlineSpan
+} from "./conflict-diff";
 import { cursorPaintStyle, safeCalmCursorWidth } from "./cursor-appearance";
 import { cursorLabelTextColor } from
   "../../../packages/bridge/src/cursor-label-layout.js";
@@ -1289,6 +1292,67 @@ export default class IgnisConnector extends Plugin {
     delete this.settings.yjsIds[path];
     this.saveBase(path, remote);
     await this.persistSettings();
+    this.schedule();
+  }
+
+  async finishMigrationKeepLocal(path: string): Promise<void> {
+    return this.withMigrationLock(() => this.finishMigrationKeepLocalUnlocked(path));
+  }
+
+  private async finishMigrationKeepLocalUnlocked(path: string): Promise<void> {
+    if (this.historyHold) {
+      throw new Error("Server history is not verified. The previous originals remain protected.");
+    }
+    const record = this.settings.migrations?.[path];
+    if (!record || record.scope !== this.settings.scope || !record.remoteFileId ||
+        !record.remoteCopy || this.syncing || !this.ready() ||
+        this.openInEditor(path) || this.live.isManaged(path)) {
+      throw new Error("Save both versions and close the original editor first");
+    }
+    const original = await this.snapshotMigrationSource(path);
+    const originalFile = this.app.vault.getAbstractFileByPath(path);
+    const backup = this.app.vault.getAbstractFileByPath(record.sourceCopy);
+    const remoteBackup = this.app.vault.getAbstractFileByPath(record.remoteCopy);
+    if (!(originalFile instanceof TFile) || original.hash !== record.sourceHash ||
+        !(backup instanceof TFile) || !(remoteBackup instanceof TFile) ||
+        await this.localHash(backup) !== record.sourceHash ||
+        await this.localHash(remoteBackup) !== record.remoteHash ||
+        this.settings.baselines[record.sourceCopy]?.hash !== record.sourceHash ||
+        this.settings.baselines[record.remoteCopy]?.hash !== record.remoteHash) {
+      throw new Error("A version changed; save both again before migrating");
+    }
+    const manifest = await this.api("/vaults/" +
+      encodeURIComponent(this.settings.vaultId) + "/manifest") as Manifest;
+    const remote = manifest.files.find(file => file.path === path);
+    const serverSourceCopy = manifest.files.find(file => file.path === record.sourceCopy);
+    const serverRemoteCopy = manifest.files.find(file => file.path === record.remoteCopy);
+    if (!remote || !isMigrationRecordCurrent(record, this.settings.scope,
+        original.hash, remote) ||
+        serverSourceCopy?.hash !== record.sourceHash ||
+        serverRemoteCopy?.hash !== record.remoteHash) {
+      throw new Error("Server version changed; preserve the new version first");
+    }
+    await this.retireObsoleteStages(path);
+    const afterRetirement = await this.api("/vaults/" +
+      encodeURIComponent(this.settings.vaultId) + "/manifest") as Manifest;
+    const stillCurrent = afterRetirement.files.find(file => file.path === path);
+    if (!stillCurrent || !isMigrationRecordCurrent(record, this.settings.scope,
+        original.hash, stillCurrent)) {
+      throw new Error("Server original changed during migration; copies retained for review");
+    }
+    await this.live.retireDocument?.(path);
+    delete this.settings.yjsIds[path];
+    await this.persistSettings();
+    await this.stageAndSend("modify", originalFile, {
+      fileId: stillCurrent.fileId,
+      generationId: stillCurrent.generationId,
+      hash: stillCurrent.hash,
+      revision: stillCurrent.revision,
+    });
+    if (this.settings.pendingWrites.some(item => item.path === path) ||
+        this.settings.baselines[path]?.hash !== record.sourceHash) {
+      throw new Error("Server did not yet confirm the device version as canonical; both copies remain retained.");
+    }
     this.schedule();
   }
 
@@ -2706,8 +2770,15 @@ class MigrationModal extends Modal {
   private busy = false;
   private feedback = "";
   private readonly itemFeedback = new Map<string, string>();
-  private confirmPath: string | null = null;
+  private confirmChoice: { path: string; target: "server" | "local" } | null = null;
   private previewEpoch = 0;
+  private diffMode: "unified" | "split" = Platform.isMobile ? "unified" : "split";
+  private diffShowAll = false;
+  private previewCache: {
+    path: string;
+    local: string | null;
+    remote: string | null;
+  } | null = null;
   private languageOverride: "ja" | "en" | null = (() => {
     try {
       const value = localStorage.getItem("ignis-migration-language");
@@ -2871,7 +2942,7 @@ class MigrationModal extends Modal {
       if (this.selected === issue.path) entry.classList.add("is-selected");
       const select = this.button(entry, migrationCardLabel(issue.path), () => {
         this.selected = issue.path;
-        this.confirmPath = null;
+        this.confirmChoice = null;
         this.render();
       });
       select.classList.add("ignis-migration-select");
@@ -2935,46 +3006,228 @@ class MigrationModal extends Modal {
       });
     }
 
-    const comparison = main.createDiv({ cls: "ignis-migration-comparison" });
-    comparison.setAttr("aria-label", t.comparisonLabel);
-    const source = comparison.createDiv({ cls: "ignis-migration-version" });
-    source.createEl("h4", { text: t.localLabel });
-    const localBody = source.createEl("pre", { text: t.loading });
-    const server = comparison.createDiv({ cls: "ignis-migration-version" });
-    server.createEl("h4", { text: t.remoteLabel });
-    const remoteBody = server.createEl("pre", { text: t.loading });
-    const epoch = ++this.previewEpoch;
-    void this.plugin.previewMigration(issue.path).then(data => {
-      if (epoch !== this.previewEpoch) return;
-      const preview = (value: string | null, empty: string) =>
-        value === null ? empty : value.length > 2200 ?
-          value.slice(0, 2200) + "\n" + t.previewTruncated :
-          value;
-      localBody.textContent = preview(data.local, t.localUnavailable);
-      remoteBody.textContent = preview(data.remote, t.serverUnavailable);
-    }).catch(error => {
-      if (epoch !== this.previewEpoch) return;
-      localBody.textContent = t.previewFailure;
-      remoteBody.textContent = error instanceof Error ? error.message : t.previewFailure;
-    });
+    const diffPanel = main.createDiv({ cls: "ignis-diff-panel" });
+    diffPanel.setAttr("aria-label", t.comparisonLabel);
+    const diffToolbar = diffPanel.createDiv({ cls: "ignis-diff-toolbar" });
+    const diffLegend = diffToolbar.createDiv({ cls: "ignis-diff-legend" });
+    const remoteTag = diffLegend.createEl("span", { cls: "ignis-diff-file-tag is-remote", text: t.diffRemoteHeader });
+    remoteTag.setAttr("title", t.remoteLabel);
+    const localTag = diffLegend.createEl("span", { cls: "ignis-diff-file-tag is-local", text: t.diffLocalHeader });
+    localTag.setAttr("title", t.localLabel);
+    const diffStatsEl = diffLegend.createEl("span", { cls: "ignis-diff-stats", text: "" });
+
+    const diffControls = diffToolbar.createDiv({ cls: "ignis-diff-controls" });
+    const unifiedBtn = this.button(diffControls, t.diffUnified, () => {
+      if (this.diffMode === "unified") return;
+      this.diffMode = "unified";
+      this.render();
+    }, this.diffMode === "unified");
+    unifiedBtn.classList.add("ignis-diff-toggle");
+    unifiedBtn.setAttribute("aria-pressed", String(this.diffMode === "unified"));
+
+    const splitBtn = this.button(diffControls, t.diffSplit, () => {
+      if (this.diffMode === "split") return;
+      this.diffMode = "split";
+      this.render();
+    }, this.diffMode === "split");
+    splitBtn.classList.add("ignis-diff-toggle");
+    splitBtn.setAttribute("aria-pressed", String(this.diffMode === "split"));
+
+    const contextBtn = this.button(
+      diffControls,
+      this.diffShowAll ? t.diffFullFile : t.diffChangesOnly,
+      () => {
+        this.diffShowAll = !this.diffShowAll;
+        this.render();
+      }
+    );
+    contextBtn.classList.add("ignis-diff-toggle");
+    contextBtn.setAttribute("aria-pressed", String(this.diffShowAll));
+
+    const diffBody = diffPanel.createDiv({ cls: "ignis-diff-body" });
+
+    const appendSpans = (container: HTMLElement, text: string, spans?: InlineSpan[]) => {
+      if (!spans || !spans.length) {
+        container.setText(text || " ");
+        return;
+      }
+      for (const span of spans) {
+        if (span.kind === "equal") {
+          container.appendChild(document.createTextNode(span.text));
+        } else {
+          const mark = document.createElement("mark");
+          mark.className = span.kind === "del" ? "ignis-diff-inline-del" : "ignis-diff-inline-add";
+          mark.textContent = span.text;
+          container.appendChild(mark);
+        }
+      }
+    };
+
+    const renderDiffContent = (local: string | null, remote: string | null) => {
+      diffBody.empty();
+      if (local === null && remote === null) {
+        diffStatsEl.setText("");
+        diffBody.createEl("div", { cls: "ignis-diff-empty", text: t.localUnavailable });
+        return;
+      }
+      if (remote === null || local === null) {
+        diffStatsEl.setText("");
+        const fallback = diffBody.createDiv({ cls: "ignis-migration-comparison" });
+        const preview = (value: string | null, empty: string) =>
+          value === null ? empty : value.length > 2200 ?
+            value.slice(0, 2200) + "\n" + t.previewTruncated : value;
+        const localBox = fallback.createDiv({ cls: "ignis-migration-version" });
+        localBox.createEl("h4", { text: t.localLabel });
+        localBox.createEl("pre", { text: preview(local, t.localUnavailable) });
+        const remoteBox = fallback.createDiv({ cls: "ignis-migration-version" });
+        remoteBox.createEl("h4", { text: t.remoteLabel });
+        remoteBox.createEl("pre", { text: preview(remote, t.serverUnavailable) });
+        return;
+      }
+
+      const diff = computeConflictDiff(remote, local, 3);
+      const statParts = [`+${diff.stats.additions}`, `-${diff.stats.deletions}`];
+      if (diff.stats.hunks > 0) statParts.push(t.diffHunkCount(diff.stats.hunks));
+      diffStatsEl.setText(statParts.join(" · "));
+
+      if (diff.stats.truncated) {
+        diffBody.createEl("div", { cls: "ignis-diff-notice", text: t.diffTruncated });
+      }
+      if (diff.stats.identical) {
+        diffBody.createEl("div", { cls: "ignis-diff-empty", text: t.diffIdentical });
+        return;
+      }
+
+      if (this.diffMode === "unified") {
+        const table = diffBody.createEl("table", { cls: "ignis-diff-table is-unified" });
+        const tbody = table.createEl("tbody");
+        const addUnifiedRow = (op: DiffOp) => {
+          const tr = tbody.createEl("tr", { cls: "ignis-diff-row is-" + op.kind });
+          tr.createEl("td", { cls: "ignis-diff-ln", text: op.oldLine !== null ? String(op.oldLine) : "" });
+          tr.createEl("td", { cls: "ignis-diff-ln", text: op.newLine !== null ? String(op.newLine) : "" });
+          tr.createEl("td", {
+            cls: "ignis-diff-sign",
+            text: op.kind === "add" ? "+" : op.kind === "del" ? "-" : " ",
+          });
+          const codeTd = tr.createEl("td", { cls: "ignis-diff-code" });
+          appendSpans(codeTd, op.text, op.inline);
+        };
+        if (this.diffShowAll) {
+          for (const op of diff.ops) addUnifiedRow(op);
+        } else {
+          for (const hunk of diff.hunks) {
+            if (hunk.hiddenBefore > 0) {
+              const fold = tbody.createEl("tr", { cls: "ignis-diff-fold" });
+              const td = fold.createEl("td", { text: t.diffHiddenLines(hunk.hiddenBefore) });
+              td.colSpan = 4;
+            }
+            const hRow = tbody.createEl("tr", { cls: "ignis-diff-hunk" });
+            const hTd = hRow.createEl("td", { text: hunk.header });
+            hTd.colSpan = 4;
+            for (const op of hunk.lines) addUnifiedRow(op);
+          }
+        }
+      } else {
+        const table = diffBody.createEl("table", { cls: "ignis-diff-table is-split" });
+        const tbody = table.createEl("tbody");
+        const addSplitSide = (tr: HTMLTableRowElement, op: DiffOp | null, isLeft: boolean) => {
+          if (!op) {
+            tr.createEl("td", { cls: "ignis-diff-ln is-empty", text: "" });
+            tr.createEl("td", { cls: "ignis-diff-code is-empty", text: "" });
+            return;
+          }
+          const sideCls = op.kind === "equal" ? "is-equal" : op.kind === "del" ? "is-del" : "is-add";
+          tr.createEl("td", {
+            cls: "ignis-diff-ln " + sideCls,
+            text: isLeft
+              ? (op.oldLine !== null ? String(op.oldLine) : "")
+              : (op.newLine !== null ? String(op.newLine) : ""),
+          });
+          const codeTd = tr.createEl("td", { cls: "ignis-diff-code " + sideCls });
+          appendSpans(codeTd, op.text, op.inline);
+        };
+        if (this.diffShowAll) {
+          for (const row of buildSplitRows(diff.ops)) {
+            const tr = tbody.createEl("tr", { cls: "ignis-diff-row" });
+            addSplitSide(tr, row.left, true);
+            addSplitSide(tr, row.right, false);
+          }
+        } else {
+          for (const hunk of diff.hunks) {
+            if (hunk.hiddenBefore > 0) {
+              const fold = tbody.createEl("tr", { cls: "ignis-diff-fold" });
+              const td = fold.createEl("td", { text: t.diffHiddenLines(hunk.hiddenBefore) });
+              td.colSpan = 4;
+            }
+            const hRow = tbody.createEl("tr", { cls: "ignis-diff-hunk" });
+            const hTd = hRow.createEl("td", { text: hunk.header });
+            hTd.colSpan = 4;
+            for (const row of buildSplitRows(hunk.lines)) {
+              const tr = tbody.createEl("tr", { cls: "ignis-diff-row" });
+              addSplitSide(tr, row.left, true);
+              addSplitSide(tr, row.right, false);
+            }
+          }
+        }
+      }
+    };
+
+    const cached = this.previewCache?.path === issue.path ? this.previewCache : null;
+    if (cached) {
+      renderDiffContent(cached.local, cached.remote);
+    } else {
+      diffBody.createEl("div", { cls: "ignis-diff-empty", text: t.loading });
+      const epoch = ++this.previewEpoch;
+      void this.plugin.previewMigration(issue.path).then(data => {
+        if (epoch !== this.previewEpoch) return;
+        this.previewCache = { path: issue.path, local: data.local, remote: data.remote };
+        renderDiffContent(data.local, data.remote);
+      }).catch(error => {
+        if (epoch !== this.previewEpoch) return;
+        diffBody.empty();
+        diffBody.createEl("div", {
+          cls: "ignis-diff-empty",
+          text: error instanceof Error ? error.message : t.previewFailure,
+        });
+      });
+    }
 
     if (copy?.remoteCopy) {
       const resolve = main.createDiv({ cls: "ignis-migration-finish" });
-      resolve.createEl("p", { text: t.finishNote });
-      if (this.confirmPath === issue.path) {
-        this.button(resolve, t.confirm, () =>
+      resolve.createEl("strong", { text: t.chooseCanonicalHeading });
+      resolve.createEl("p", { text: t.finishNoteBoth });
+      const activeConfirm = this.confirmChoice?.path === issue.path ? this.confirmChoice.target : null;
+      if (activeConfirm === "local") {
+        this.button(resolve, t.confirmLocal, () =>
+          void this.perform(async () => {
+            await this.plugin.finishMigrationKeepLocal(issue.path);
+            this.confirmChoice = null;
+            this.previewCache = null;
+            this.itemFeedback.set(issue.path, t.finishedLocal);
+          }, t.finishLocalProgress, t.finishedLocal), true);
+        this.button(resolve, t.back, () => {
+          this.confirmChoice = null;
+          this.render();
+        });
+      } else if (activeConfirm === "server") {
+        this.button(resolve, t.confirmServer, () =>
           void this.perform(async () => {
             await this.plugin.finishMigration(issue.path);
-            this.confirmPath = null;
+            this.confirmChoice = null;
+            this.previewCache = null;
             this.itemFeedback.set(issue.path, t.finished);
           }, t.finishProgress, t.finished), true);
         this.button(resolve, t.back, () => {
-          this.confirmPath = null;
+          this.confirmChoice = null;
           this.render();
         });
       } else {
-        this.button(resolve, t.finish, () => {
-          this.confirmPath = issue.path;
+        this.button(resolve, t.finishLocal, () => {
+          this.confirmChoice = { path: issue.path, target: "local" };
+          this.render();
+        }, true);
+        this.button(resolve, t.finishServer, () => {
+          this.confirmChoice = { path: issue.path, target: "server" };
           this.render();
         });
       }

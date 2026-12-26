@@ -1,4 +1,4 @@
-/* Ignis Connector v0.1.5-beta.5 */
+/* Ignis Connector v0.1.5-beta.7 */
 "use strict";
 var __create = Object.create;
 var __defProp = Object.defineProperty;
@@ -31,9 +31,9 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 ));
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-// ../../node_modules/fast-diff/diff.js
+// ../../../../Library/Application Support/Obsidian-WebUI/releases/ignis-splash19-20261107/node_modules/fast-diff/diff.js
 var require_diff = __commonJS({
-  "../../node_modules/fast-diff/diff.js"(exports, module2) {
+  "../../../../Library/Application Support/Obsidian-WebUI/releases/ignis-splash19-20261107/node_modules/fast-diff/diff.js"(exports, module2) {
     var DIFF_DELETE = -1;
     var DIFF_INSERT = 1;
     var DIFF_EQUAL = 0;
@@ -966,7 +966,7 @@ __export(main_exports, {
 module.exports = __toCommonJS(main_exports);
 var import_obsidian = require("obsidian");
 
-// ../../node_modules/lib0/map.js
+// ../../../../Library/Application Support/Obsidian-WebUI/releases/ignis-splash19-20261107/node_modules/lib0/map.js
 var create = () => /* @__PURE__ */ new Map();
 var copy = (m) => {
   const r = create();
@@ -998,10 +998,10 @@ var any = (m, f) => {
   return false;
 };
 
-// ../../node_modules/lib0/set.js
+// ../../../../Library/Application Support/Obsidian-WebUI/releases/ignis-splash19-20261107/node_modules/lib0/set.js
 var create2 = () => /* @__PURE__ */ new Set();
 
-// ../../node_modules/lib0/array.js
+// ../../../../Library/Application Support/Obsidian-WebUI/releases/ignis-splash19-20261107/node_modules/lib0/array.js
 var last = (arr) => arr[arr.length - 1];
 var appendTo = (dest, src) => {
   for (let i = 0; i < src.length; i++) {
@@ -1034,7 +1034,7 @@ var unfold = (len, f) => {
 };
 var isArray = Array.isArray;
 
-// ../../node_modules/lib0/observable.js
+// ../../../../Library/Application Support/Obsidian-WebUI/releases/ignis-splash19-20261107/node_modules/lib0/observable.js
 var ObservableV2 = class {
   constructor() {
     this._observers = create();
@@ -1156,7 +1156,7 @@ var Observable = class {
   }
 };
 
-// ../../node_modules/lib0/math.js
+// ../../../../Library/Application Support/Obsidian-WebUI/releases/ignis-splash19-20261107/node_modules/lib0/math.js
 var floor = Math.floor;
 var abs = Math.abs;
 var min = (a, b) => a < b ? a : b;
@@ -1164,7 +1164,7 @@ var max = (a, b) => a > b ? a : b;
 var isNaN = Number.isNaN;
 var isNegativeZero = (n) => n !== 0 ? n < 0 : 1 / n < 0;
 
-// ../../node_modules/lib0/binary.js
+// ../../../../Library/Application Support/Obsidian-WebUI/releases/ignis-splash19-20261107/node_modules/lib0/binary.js
 var BIT1 = 1;
 var BIT2 = 2;
 var BIT3 = 4;
@@ -1206,7 +1206,7 @@ var BITS29 = BIT30 - 1;
 var BITS30 = BIT31 - 1;
 var BITS31 = 2147483647;
 
-// ../../node_modules/lib0/number.js
+// ../../../../Library/Application Support/Obsidian-WebUI/releases/ignis-splash19-20261107/node_modules/lib0/number.js
 var MAX_SAFE_INTEGER = Number.MAX_SAFE_INTEGER;
 var MIN_SAFE_INTEGER = Number.MIN_SAFE_INTEGER;
 var LOWEST_INT32 = 1 << 31;
@@ -1214,7 +1214,7 @@ var isInteger = Number.isInteger || ((num) => typeof num === "number" && isFinit
 var isNaN2 = Number.isNaN;
 var parseInt2 = Number.parseInt;
 
-// ../../node_modules/lib0/string.js
+// ../../../../Library/Application Support/Obsidian-WebUI/releases/ignis-splash19-20261107/node_modules/lib0/string.js
 var fromCharCode = String.fromCharCode;
 var fromCodePoint = String.fromCodePoint;
 var MAX_UTF16_CHARACTER = fromCharCode(65535);
@@ -1245,7 +1245,7 @@ if (utf8TextDecoder && utf8TextDecoder.decode(new Uint8Array()).length === 1) {
 }
 var repeat = (source, n) => unfold(n, () => source).join("");
 
-// ../../node_modules/lib0/encoding.js
+// ../../../../Library/Application Support/Obsidian-WebUI/releases/ignis-splash19-20261107/node_modules/lib0/encoding.js
 var Encoder = class {
   constructor() {
     this.cpos = 0;
@@ -1552,7 +1552,7 @@ var StringEncoder = class {
   }
 };
 
-// ../../node_modules/lib0/error.js
+// ../../../../Library/Application Support/Obsidian-WebUI/releases/ignis-splash19-20261107/node_modules/lib0/error.js
 var create3 = (s) => new Error(s);
 var methodUnimplemented = () => {
   throw create3("Method unimplemented");
@@ -1561,7 +1561,7 @@ var unexpectedCase = () => {
   throw create3("Unexpected case");
 };
 
-// ../../node_modules/lib0/decoding.js
+// ../../../../Library/Application Support/Obsidian-WebUI/releases/ignis-splash19-20261107/node_modules/lib0/decoding.js
 var errorUnexpectedEndOfArray = create3("Unexpected end of array");
 var errorIntegerOutOfRange = create3("Integer out of Range");
 var subarray = (arr, begin, len) => {
@@ -1816,11 +1816,11 @@ var StringDecoder = class {
   }
 };
 
-// ../../node_modules/lib0/webcrypto.js
+// ../../../../Library/Application Support/Obsidian-WebUI/releases/ignis-splash19-20261107/node_modules/lib0/webcrypto.js
 var subtle = crypto.subtle;
 var getRandomValues = crypto.getRandomValues.bind(crypto);
 
-// ../../node_modules/lib0/random.js
+// ../../../../Library/Application Support/Obsidian-WebUI/releases/ignis-splash19-20261107/node_modules/lib0/random.js
 var uint32 = () => getRandomValues(new Uint32Array(1))[0];
 var uuidv4Template = "10000000-1000-4000-8000" + -1e11;
 var uuidv4 = () => uuidv4Template.replace(
@@ -1829,20 +1829,20 @@ var uuidv4 = () => uuidv4Template.replace(
   (c) => (c ^ uint32() & 15 >> c / 4).toString(16)
 );
 
-// ../../node_modules/lib0/time.js
+// ../../../../Library/Application Support/Obsidian-WebUI/releases/ignis-splash19-20261107/node_modules/lib0/time.js
 var getUnixTime = Date.now;
 
-// ../../node_modules/lib0/promise.js
+// ../../../../Library/Application Support/Obsidian-WebUI/releases/ignis-splash19-20261107/node_modules/lib0/promise.js
 var create4 = (f) => (
   /** @type {Promise<T>} */
   new Promise(f)
 );
 var all = Promise.all.bind(Promise);
 
-// ../../node_modules/lib0/conditions.js
+// ../../../../Library/Application Support/Obsidian-WebUI/releases/ignis-splash19-20261107/node_modules/lib0/conditions.js
 var undefinedToNull = (v) => v === void 0 ? null : v;
 
-// ../../node_modules/lib0/storage.js
+// ../../../../Library/Application Support/Obsidian-WebUI/releases/ignis-splash19-20261107/node_modules/lib0/storage.js
 var VarStoragePolyfill = class {
   constructor() {
     this.map = /* @__PURE__ */ new Map();
@@ -1872,11 +1872,11 @@ try {
 }
 var varStorage = _localStorage;
 
-// ../../node_modules/lib0/trait/equality.js
+// ../../../../Library/Application Support/Obsidian-WebUI/releases/ignis-splash19-20261107/node_modules/lib0/trait/equality.js
 var EqualityTraitSymbol = Symbol("Equality");
 var equals = (a, b) => a === b || !!a?.[EqualityTraitSymbol]?.(b) || false;
 
-// ../../node_modules/lib0/object.js
+// ../../../../Library/Application Support/Obsidian-WebUI/releases/ignis-splash19-20261107/node_modules/lib0/object.js
 var isObject = (o) => typeof o === "object";
 var assign = Object.assign;
 var keys = Object.keys;
@@ -1913,7 +1913,7 @@ var deepFreeze = (o) => {
   return freeze(o);
 };
 
-// ../../node_modules/lib0/function.js
+// ../../../../Library/Application Support/Obsidian-WebUI/releases/ignis-splash19-20261107/node_modules/lib0/function.js
 var callAll = (fs, args2, i = 0) => {
   try {
     for (; i < fs.length; i++) {
@@ -2001,7 +2001,7 @@ var equalityDeep = (a, b) => {
 };
 var isOneOf = (value, options) => options.includes(value);
 
-// ../../node_modules/lib0/environment.js
+// ../../../../Library/Application Support/Obsidian-WebUI/releases/ignis-splash19-20261107/node_modules/lib0/environment.js
 var isNode = typeof process !== "undefined" && process.release && /node|io\.js/.test(process.release.name) && Object.prototype.toString.call(typeof process !== "undefined" ? process : 0) === "[object process]";
 var isMac = typeof navigator !== "undefined" ? /Mac/.test(navigator.platform) : false;
 var params;
@@ -2054,7 +2054,7 @@ var forceColor = isNode && isOneOf(process.env.FORCE_COLOR, ["true", "1", "2"]);
 var supportsColor = forceColor || !hasParam("--no-colors") && // @todo deprecate --no-colors
 !hasConf("no-color") && (!isNode || process.stdout.isTTY) && (!isNode || hasParam("--color") || getVariable("COLORTERM") !== null || (getVariable("TERM") || "").includes("color"));
 
-// ../../node_modules/lib0/buffer.js
+// ../../../../Library/Application Support/Obsidian-WebUI/releases/ignis-splash19-20261107/node_modules/lib0/buffer.js
 var createUint8ArrayFromLen = (len) => new Uint8Array(len);
 var copyUint8Array = (uint8Array) => {
   const newBuf = createUint8ArrayFromLen(uint8Array.byteLength);
@@ -2062,7 +2062,7 @@ var copyUint8Array = (uint8Array) => {
   return newBuf;
 };
 
-// ../../node_modules/lib0/pair.js
+// ../../../../Library/Application Support/Obsidian-WebUI/releases/ignis-splash19-20261107/node_modules/lib0/pair.js
 var Pair = class {
   /**
    * @param {L} left
@@ -2076,7 +2076,7 @@ var Pair = class {
 var create5 = (left, right) => new Pair(left, right);
 var forEach2 = (arr, f) => arr.forEach((p) => f(p.left, p.right));
 
-// ../../node_modules/lib0/prng.js
+// ../../../../Library/Application Support/Obsidian-WebUI/releases/ignis-splash19-20261107/node_modules/lib0/prng.js
 var bool = (gen) => gen.next() >= 0.5;
 var int53 = (gen, min2, max2) => floor(gen.next() * (max2 + 1 - min2) + min2);
 var int32 = (gen, min2, max2) => floor(gen.next() * (max2 + 1 - min2) + min2);
@@ -2092,7 +2092,7 @@ var word = (gen, minLen = 0, maxLen = 20) => {
 };
 var oneOf = (gen, array) => array[int31(gen, 0, array.length - 1)];
 
-// ../../node_modules/lib0/schema.js
+// ../../../../Library/Application Support/Obsidian-WebUI/releases/ignis-splash19-20261107/node_modules/lib0/schema.js
 var schemaSymbol = Symbol("0schema");
 var ValidationError = class {
   constructor() {
@@ -2832,7 +2832,7 @@ var random = (gen, schema) => (
   _random($(schema), gen)
 );
 
-// ../../node_modules/lib0/dom.js
+// ../../../../Library/Application Support/Obsidian-WebUI/releases/ignis-splash19-20261107/node_modules/lib0/dom.js
 var doc = (
   /** @type {Document} */
   typeof document !== "undefined" ? document : {}
@@ -2883,10 +2883,10 @@ var DOCUMENT_TYPE_NODE = doc.DOCUMENT_TYPE_NODE;
 var DOCUMENT_FRAGMENT_NODE = doc.DOCUMENT_FRAGMENT_NODE;
 var $node = $custom((el) => el.nodeType === DOCUMENT_NODE);
 
-// ../../node_modules/lib0/symbol.js
+// ../../../../Library/Application Support/Obsidian-WebUI/releases/ignis-splash19-20261107/node_modules/lib0/symbol.js
 var create6 = Symbol;
 
-// ../../node_modules/lib0/logging.common.js
+// ../../../../Library/Application Support/Obsidian-WebUI/releases/ignis-splash19-20261107/node_modules/lib0/logging.common.js
 var BOLD = create6();
 var UNBOLD = create6();
 var BLUE = create6();
@@ -2928,7 +2928,7 @@ var computeNoColorLoggingArgs = (args2) => {
 };
 var lastLoggingTime = getUnixTime();
 
-// ../../node_modules/lib0/logging.js
+// ../../../../Library/Application Support/Obsidian-WebUI/releases/ignis-splash19-20261107/node_modules/lib0/logging.js
 var _browserStyleMap = {
   [BOLD]: create5("font-weight", "bold"),
   [UNBOLD]: create5("font-weight", "normal"),
@@ -2998,7 +2998,7 @@ var warn = (...args2) => {
 };
 var vconsoles = create2();
 
-// ../../node_modules/lib0/iterator.js
+// ../../../../Library/Application Support/Obsidian-WebUI/releases/ignis-splash19-20261107/node_modules/lib0/iterator.js
 var createIterator = (next) => ({
   /**
    * @return {IterableIterator<T>}
@@ -3021,7 +3021,7 @@ var iteratorMap = (iterator, fmap) => createIterator(() => {
   return { done, value: done ? void 0 : fmap(value) };
 });
 
-// ../../node_modules/yjs/dist/yjs.mjs
+// ../../../../Library/Application Support/Obsidian-WebUI/releases/ignis-splash19-20261107/node_modules/yjs/dist/yjs.mjs
 var DeleteItem = class {
   /**
    * @param {number} clock
@@ -10082,7 +10082,7 @@ if (glo[importIdentifier] === true) {
 }
 glo[importIdentifier] = true;
 
-// ../../node_modules/lib0/indexeddb.js
+// ../../../../Library/Application Support/Obsidian-WebUI/releases/ignis-splash19-20261107/node_modules/lib0/indexeddb.js
 var rtop = (request) => create4((resolve, reject) => {
   request.onerror = (event) => reject(new Error(event.target.error));
   request.onsuccess = (event) => resolve(event.target.result);
@@ -10139,7 +10139,7 @@ var getStore = (t, store) => t.objectStore(store);
 var createIDBKeyRangeUpperBound = (upper, upperOpen) => IDBKeyRange.upperBound(upper, upperOpen);
 var createIDBKeyRangeLowerBound = (lower, lowerOpen) => IDBKeyRange.lowerBound(lower, lowerOpen);
 
-// ../../node_modules/y-indexeddb/src/y-indexeddb.js
+// ../../../../Library/Application Support/Obsidian-WebUI/releases/ignis-splash19-20261107/node_modules/y-indexeddb/src/y-indexeddb.js
 var customStoreName = "custom";
 var updatesStoreName = "updates";
 var PREFERRED_TRIM_SIZE = 500;
@@ -10288,11 +10288,11 @@ var IndexeddbPersistence = class extends Observable {
 var import_state2 = require("@codemirror/state");
 var import_view2 = require("@codemirror/view");
 
-// ../../node_modules/y-codemirror.next/src/index.js
+// ../../../../Library/Application Support/Obsidian-WebUI/releases/ignis-splash19-20261107/node_modules/y-codemirror.next/src/index.js
 var cmView4 = __toESM(require("@codemirror/view"), 1);
 var cmState4 = __toESM(require("@codemirror/state"), 1);
 
-// ../../node_modules/y-codemirror.next/src/y-range.js
+// ../../../../Library/Application Support/Obsidian-WebUI/releases/ignis-splash19-20261107/node_modules/y-codemirror.next/src/y-range.js
 var YRange = class _YRange {
   /**
    * @param {Y.RelativePosition} yanchor
@@ -10320,7 +10320,7 @@ var YRange = class _YRange {
   }
 };
 
-// ../../node_modules/y-codemirror.next/src/y-sync.js
+// ../../../../Library/Application Support/Obsidian-WebUI/releases/ignis-splash19-20261107/node_modules/y-codemirror.next/src/y-sync.js
 var cmState = __toESM(require("@codemirror/state"), 1);
 var cmView = __toESM(require("@codemirror/view"), 1);
 var YSyncConfig = class {
@@ -10456,7 +10456,7 @@ var YSyncPluginValue = class {
 };
 var ySync = cmView.ViewPlugin.fromClass(YSyncPluginValue);
 
-// ../../node_modules/y-codemirror.next/src/y-remote-selections.js
+// ../../../../Library/Application Support/Obsidian-WebUI/releases/ignis-splash19-20261107/node_modules/y-codemirror.next/src/y-remote-selections.js
 var cmView2 = __toESM(require("@codemirror/view"), 1);
 var cmState2 = __toESM(require("@codemirror/state"), 1);
 var yRemoteSelectionsTheme = cmView2.EditorView.baseTheme({
@@ -10683,7 +10683,7 @@ var yRemoteSelections = cmView2.ViewPlugin.fromClass(YRemoteSelectionsPluginValu
   decorations: (v) => v.decorations
 });
 
-// ../../node_modules/y-codemirror.next/src/y-undomanager.js
+// ../../../../Library/Application Support/Obsidian-WebUI/releases/ignis-splash19-20261107/node_modules/y-codemirror.next/src/y-undomanager.js
 var cmState3 = __toESM(require("@codemirror/state"), 1);
 var cmView3 = __toESM(require("@codemirror/view"), 1);
 var YUndoManagerConfig = class {
@@ -10780,7 +10780,7 @@ var yUndoManagerKeymap = [
   { key: "Mod-Shift-z", run: redo, preventDefault: true }
 ];
 
-// ../../node_modules/y-codemirror.next/src/index.js
+// ../../../../Library/Application Support/Obsidian-WebUI/releases/ignis-splash19-20261107/node_modules/y-codemirror.next/src/index.js
 var yCollab = (ytext, awareness, { undoManager = new UndoManager(ytext) } = {}) => {
   const ySyncConfig = new YSyncConfig(ytext, awareness);
   const plugins = [
@@ -12900,6 +12900,296 @@ var NativeYjs = class {
   }
 };
 
+// src/conflict-diff.ts
+var MAX_LCS_CELLS = 3e5;
+var MAX_DIFF_LINES = 1500;
+var MAX_INLINE_CHARS = 400;
+function splitLines(text2) {
+  if (text2 === "")
+    return [];
+  const normalized = text2.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+  const lines = normalized.split("\n");
+  if (lines.length > 0 && lines[lines.length - 1] === "") {
+    lines.pop();
+  }
+  return lines;
+}
+function lcsOps(a, b) {
+  const m = a.length;
+  const n = b.length;
+  if (m === 0 && n === 0)
+    return [];
+  if (m === 0)
+    return b.map((_, bIdx) => ({ kind: "add", bIdx }));
+  if (n === 0)
+    return a.map((_, aIdx) => ({ kind: "del", aIdx }));
+  let prefix = 0;
+  while (prefix < m && prefix < n && a[prefix] === b[prefix])
+    prefix++;
+  let suffix = 0;
+  while (suffix < m - prefix && suffix < n - prefix && a[m - 1 - suffix] === b[n - 1 - suffix]) {
+    suffix++;
+  }
+  const midA = a.slice(prefix, m - suffix);
+  const midB = b.slice(prefix, n - suffix);
+  const mm = midA.length;
+  const mn = midB.length;
+  const result = [];
+  for (let i = 0; i < prefix; i++)
+    result.push({ kind: "equal", aIdx: i, bIdx: i });
+  if (mm === 0) {
+    for (let j = 0; j < mn; j++)
+      result.push({ kind: "add", bIdx: prefix + j });
+  } else if (mn === 0) {
+    for (let i = 0; i < mm; i++)
+      result.push({ kind: "del", aIdx: prefix + i });
+  } else if (mm * mn > MAX_LCS_CELLS) {
+    for (let i = 0; i < mm; i++)
+      result.push({ kind: "del", aIdx: prefix + i });
+    for (let j = 0; j < mn; j++)
+      result.push({ kind: "add", bIdx: prefix + j });
+  } else {
+    const dp = new Int32Array((mm + 1) * (mn + 1));
+    const width = mn + 1;
+    for (let i2 = mm - 1; i2 >= 0; i2--) {
+      for (let j2 = mn - 1; j2 >= 0; j2--) {
+        if (midA[i2] === midB[j2]) {
+          dp[i2 * width + j2] = dp[(i2 + 1) * width + (j2 + 1)] + 1;
+        } else {
+          const down = dp[(i2 + 1) * width + j2];
+          const right = dp[i2 * width + (j2 + 1)];
+          dp[i2 * width + j2] = down >= right ? down : right;
+        }
+      }
+    }
+    let i = 0;
+    let j = 0;
+    while (i < mm && j < mn) {
+      if (midA[i] === midB[j]) {
+        result.push({ kind: "equal", aIdx: prefix + i, bIdx: prefix + j });
+        i++;
+        j++;
+      } else if (dp[(i + 1) * width + j] >= dp[i * width + (j + 1)]) {
+        result.push({ kind: "del", aIdx: prefix + i });
+        i++;
+      } else {
+        result.push({ kind: "add", bIdx: prefix + j });
+        j++;
+      }
+    }
+    while (i < mm) {
+      result.push({ kind: "del", aIdx: prefix + i });
+      i++;
+    }
+    while (j < mn) {
+      result.push({ kind: "add", bIdx: prefix + j });
+      j++;
+    }
+  }
+  for (let s = 0; s < suffix; s++) {
+    result.push({ kind: "equal", aIdx: m - suffix + s, bIdx: n - suffix + s });
+  }
+  return result;
+}
+function tokenizeInline(line) {
+  const tokens = line.match(/(\s+|[A-Za-z0-9_]+|[^\sA-Za-z0-9_])/g);
+  return tokens || [];
+}
+function coalesceSpans(spans) {
+  const out = [];
+  for (const span of spans) {
+    if (!span.text)
+      continue;
+    const prev = out[out.length - 1];
+    if (prev && prev.kind === span.kind)
+      prev.text += span.text;
+    else
+      out.push({ ...span });
+  }
+  return out;
+}
+function computeInlineDiff(oldLine, newLine) {
+  if (oldLine === newLine) {
+    return {
+      oldSpans: [{ kind: "equal", text: oldLine }],
+      newSpans: [{ kind: "equal", text: newLine }]
+    };
+  }
+  if (oldLine.length > MAX_INLINE_CHARS || newLine.length > MAX_INLINE_CHARS) {
+    return {
+      oldSpans: [{ kind: "del", text: oldLine }],
+      newSpans: [{ kind: "add", text: newLine }]
+    };
+  }
+  const a = tokenizeInline(oldLine);
+  const b = tokenizeInline(newLine);
+  if (a.length * b.length > 4e4) {
+    return {
+      oldSpans: [{ kind: "del", text: oldLine }],
+      newSpans: [{ kind: "add", text: newLine }]
+    };
+  }
+  const ops = lcsOps(a, b);
+  const oldSpans = [];
+  const newSpans = [];
+  for (const op of ops) {
+    if (op.kind === "equal") {
+      oldSpans.push({ kind: "equal", text: a[op.aIdx] });
+      newSpans.push({ kind: "equal", text: b[op.bIdx] });
+    } else if (op.kind === "del") {
+      oldSpans.push({ kind: "del", text: a[op.aIdx] });
+    } else {
+      newSpans.push({ kind: "add", text: b[op.bIdx] });
+    }
+  }
+  return {
+    oldSpans: coalesceSpans(oldSpans),
+    newSpans: coalesceSpans(newSpans)
+  };
+}
+function attachInlineDiffs(ops) {
+  let i = 0;
+  while (i < ops.length) {
+    if (ops[i].kind !== "del") {
+      i++;
+      continue;
+    }
+    const delStart = i;
+    while (i < ops.length && ops[i].kind === "del")
+      i++;
+    const addStart = i;
+    while (i < ops.length && ops[i].kind === "add")
+      i++;
+    const delCount = addStart - delStart;
+    const addCount = i - addStart;
+    const pairs = Math.min(delCount, addCount);
+    for (let k = 0; k < pairs; k++) {
+      const delOp = ops[delStart + k];
+      const addOp = ops[addStart + k];
+      const { oldSpans, newSpans } = computeInlineDiff(delOp.text, addOp.text);
+      delOp.inline = oldSpans;
+      addOp.inline = newSpans;
+    }
+  }
+}
+function buildHunks(ops, contextLines) {
+  if (ops.length === 0)
+    return [];
+  const changeIndices = [];
+  for (let i = 0; i < ops.length; i++) {
+    if (ops[i].kind !== "equal")
+      changeIndices.push(i);
+  }
+  if (changeIndices.length === 0)
+    return [];
+  const ranges = [];
+  for (const idx of changeIndices) {
+    const start = Math.max(0, idx - contextLines);
+    const end = Math.min(ops.length - 1, idx + contextLines);
+    const prev = ranges[ranges.length - 1];
+    if (prev && start <= prev.end + 1) {
+      prev.end = Math.max(prev.end, end);
+    } else {
+      ranges.push({ start, end });
+    }
+  }
+  let prevEnd = -1;
+  return ranges.map((range) => {
+    const lines = ops.slice(range.start, range.end + 1);
+    const firstOld = lines.find((l) => l.oldLine !== null)?.oldLine ?? 1;
+    const firstNew = lines.find((l) => l.newLine !== null)?.newLine ?? 1;
+    const oldCount = lines.filter((l) => l.oldLine !== null).length;
+    const newCount = lines.filter((l) => l.newLine !== null).length;
+    const oldStart = oldCount === 0 ? Math.max(0, firstOld - 1) : firstOld;
+    const newStart = newCount === 0 ? Math.max(0, firstNew - 1) : firstNew;
+    const hiddenBefore = range.start - (prevEnd + 1);
+    prevEnd = range.end;
+    return {
+      header: `@@ -${oldStart},${oldCount} +${newStart},${newCount} @@`,
+      oldStart,
+      oldCount,
+      newStart,
+      newCount,
+      lines,
+      hiddenBefore
+    };
+  });
+}
+function buildSplitRows(ops) {
+  const rows = [];
+  let i = 0;
+  while (i < ops.length) {
+    const op = ops[i];
+    if (op.kind === "equal") {
+      rows.push({ left: op, right: op });
+      i++;
+      continue;
+    }
+    const dels = [];
+    const adds = [];
+    while (i < ops.length && ops[i].kind === "del") {
+      dels.push(ops[i]);
+      i++;
+    }
+    while (i < ops.length && ops[i].kind === "add") {
+      adds.push(ops[i]);
+      i++;
+    }
+    const maxLen = Math.max(dels.length, adds.length);
+    for (let k = 0; k < maxLen; k++) {
+      rows.push({
+        left: k < dels.length ? dels[k] : null,
+        right: k < adds.length ? adds[k] : null
+      });
+    }
+  }
+  return rows;
+}
+function computeConflictDiff(remoteText, localText, contextLines = 3) {
+  const remoteRaw = splitLines(remoteText);
+  const localRaw = splitLines(localText);
+  const truncated = remoteRaw.length > MAX_DIFF_LINES || localRaw.length > MAX_DIFF_LINES;
+  const remoteLines = truncated ? remoteRaw.slice(0, MAX_DIFF_LINES) : remoteRaw;
+  const localLines = truncated ? localRaw.slice(0, MAX_DIFF_LINES) : localRaw;
+  const raw = lcsOps(remoteLines, localLines);
+  const ops = [];
+  let oldLine = 1;
+  let newLine = 1;
+  let additions = 0;
+  let deletions = 0;
+  let unchanged = 0;
+  for (const step of raw) {
+    if (step.kind === "equal") {
+      ops.push({ kind: "equal", text: remoteLines[step.aIdx], oldLine, newLine });
+      oldLine++;
+      newLine++;
+      unchanged++;
+    } else if (step.kind === "del") {
+      ops.push({ kind: "del", text: remoteLines[step.aIdx], oldLine, newLine: null });
+      oldLine++;
+      deletions++;
+    } else {
+      ops.push({ kind: "add", text: localLines[step.bIdx], oldLine: null, newLine });
+      newLine++;
+      additions++;
+    }
+  }
+  attachInlineDiffs(ops);
+  const hunks = buildHunks(ops, Math.max(0, contextLines));
+  return {
+    ops,
+    hunks,
+    stats: {
+      additions,
+      deletions,
+      unchanged,
+      hunks: hunks.length,
+      identical: !truncated && additions === 0 && deletions === 0,
+      truncated
+    }
+  };
+}
+
 // src/display-name.ts
 var DISPLAY_NAME_LIMIT = 40;
 function normalizeDisplayName(input) {
@@ -13596,6 +13886,24 @@ var strings2 = {
     back: "\u623B\u308B",
     finishProgress: "\u4FDD\u5B58\u5185\u5BB9\u3068\u6587\u66F8\u4E16\u4EE3\u3092\u518D\u78BA\u8A8D\u3057\u3066\u3044\u307E\u3059\u2026",
     finished: "\u79FB\u884C\u5B8C\u4E86\u3002\u4E21\u65B9\u306E\u4FDD\u8B77\u30B3\u30D4\u30FC\u306F\u6B8B\u3057\u3066\u3044\u307E\u3059\u3002",
+    finishNoteBoth: "\u4E21\u65B9\u306E\u7248\u3092\u5225\u540D\u3067\u4FDD\u5B58\u6E08\u307F\u3067\u3059\u3002\u3069\u3061\u3089\u3092\u5143\u306E\u30D5\u30A1\u30A4\u30EB\u540D\u306E\u6B63\u672C\u306B\u3059\u308B\u304B\u9078\u3079\u307E\u3059\u3002\u9078\u3070\u306A\u304B\u3063\u305F\u7248\u3082\u5225\u540D\u30B3\u30D4\u30FC\u3068\u3057\u3066\u6B8B\u308A\u307E\u3059\u3002\u5207\u308A\u66FF\u3048\u308B\u524D\u306B\u5143\u306E\u30CE\u30FC\u30C8\u3092\u9589\u3058\u3066\u304F\u3060\u3055\u3044\u3002",
+    chooseCanonicalHeading: "\u6B63\u672C\u3068\u3057\u3066\u6B8B\u3059\u7248\u3092\u9078\u629E",
+    finishLocal: "\u3053\u306E\u7AEF\u672B\u7248\u3092\u6B63\u672C\u306B\u3059\u308B",
+    confirmLocal: "\u78BA\u8A8D\uFF1A\u3053\u306E\u7AEF\u672B\u7248\u3092\u6B63\u672C\u3068\u3057\u3066\u30B5\u30FC\u30D0\u30FC\u3078\u53CD\u6620\u3059\u308B",
+    finishLocalProgress: "\u4FDD\u5B58\u5185\u5BB9\u3068\u4E16\u4EE3\u3092\u78BA\u8A8D\u3057\u3001\u7AEF\u672B\u7248\u3092\u6B63\u672C\u3068\u3057\u3066\u53CD\u6620\u3057\u3066\u3044\u307E\u3059\u2026",
+    finishedLocal: "\u3053\u306E\u7AEF\u672B\u7248\u3092\u6B63\u672C\u3068\u3057\u3066\u53CD\u6620\u3057\u307E\u3057\u305F\u3002\u30B5\u30FC\u30D0\u30FC\u7248\u306E\u4FDD\u8B77\u30B3\u30D4\u30FC\u3082\u6B8B\u3057\u3066\u3044\u307E\u3059\u3002",
+    finishServer: "\u30B5\u30FC\u30D0\u30FC\u7248\u3092\u6B63\u672C\u306B\u3059\u308B",
+    confirmServer: "\u78BA\u8A8D\uFF1A\u5143\u306E\u540D\u524D\u3092\u30B5\u30FC\u30D0\u30FC\u7248\u3078\u5207\u308A\u66FF\u3048\u308B",
+    diffUnified: "Unified",
+    diffSplit: "Split",
+    diffChangesOnly: "\u5DEE\u5206\u306E\u307F",
+    diffFullFile: "\u5168\u6587",
+    diffRemoteHeader: "\u30B5\u30FC\u30D0\u30FC\u7248 (-)",
+    diffLocalHeader: "\u3053\u306E\u7AEF\u672B\u7248 (+)",
+    diffIdentical: "\u30C6\u30AD\u30B9\u30C8\u306E\u5185\u5BB9\u306F\u540C\u4E00\u3067\u3059\uFF08\u4E16\u4EE3\u30FB\u30E1\u30BF\u30C7\u30FC\u30BF\u306E\u307F\u7570\u306A\u308A\u307E\u3059\uFF09\u3002",
+    diffTruncated: "\u30D5\u30A1\u30A4\u30EB\u304C\u5927\u304D\u3044\u305F\u3081\u5148\u982D1,500\u884C\u306E\u5DEE\u5206\u3092\u8868\u793A\u3057\u3066\u3044\u307E\u3059\u3002\u5168\u6587\u306F\u4FDD\u5B58\u6E08\u307F\u30B3\u30D4\u30FC\u3067\u78BA\u8A8D\u3067\u304D\u307E\u3059\u3002",
+    diffHiddenLines: (count2) => `\u22EF \u5909\u66F4\u306E\u306A\u3044 ${count2} \u884C\u3092\u7701\u7565 \u22EF`,
+    diffHunkCount: (count2) => `${count2} \u30CF\u30F3\u30AF`,
     historyTitle: "\u30B5\u30FC\u30D0\u30FC\u306E\u540C\u671F\u5C65\u6B74\u3092\u78BA\u8A8D\u3067\u304D\u307E\u305B\u3093",
     recheckHistory: "\u5C65\u6B74\u3092\u518D\u78BA\u8A8D\u3057\u3066\u540C\u671F\u3092\u518D\u958B",
     recheckingHistory: "\u63A5\u7D9A\u5148\u306E\u540C\u671F\u5C65\u6B74\u3092\u7167\u5408\u4E2D\u2026",
@@ -13639,6 +13947,24 @@ var strings2 = {
     back: "Go back",
     finishProgress: "Rechecking saved bytes and document generation\u2026",
     finished: "Migration completed. Both copies retained.",
+    finishNoteBoth: "Both versions are saved separately. Choose which version becomes canonical at the original filename. The other version remains saved as a separate copy. Close the original note first.",
+    chooseCanonicalHeading: "Choose the canonical version",
+    finishLocal: "Keep this device version",
+    confirmLocal: "Confirm: keep this device version as canonical",
+    finishLocalProgress: "Verifying saved copies and publishing this device version\u2026",
+    finishedLocal: "This device version is now canonical. The server copy remains preserved.",
+    finishServer: "Keep server version",
+    confirmServer: "Confirm: use server version at original name",
+    diffUnified: "Unified",
+    diffSplit: "Split",
+    diffChangesOnly: "Changes",
+    diffFullFile: "Full",
+    diffRemoteHeader: "Server (-)",
+    diffLocalHeader: "This device (+)",
+    diffIdentical: "Text contents are identical (only generation or metadata differs).",
+    diffTruncated: "Large file: showing diff for the first 1,500 lines. Open the saved copies for the full text.",
+    diffHiddenLines: (count2) => `\u22EF ${count2} unchanged line${count2 === 1 ? "" : "s"} hidden \u22EF`,
+    diffHunkCount: (count2) => `${count2} hunk${count2 === 1 ? "" : "s"}`,
     historyTitle: "Server sync history is not verified",
     recheckHistory: "Recheck history and resume sync",
     recheckingHistory: "Comparing the original server history\u2026",
@@ -14122,6 +14448,7 @@ var IgnisConnector = class extends import_obsidian.Plugin {
   undoReviewModal = null;
   unmountMobileNavbar = null;
   statusText = "Not connected";
+  statusObservers = /* @__PURE__ */ new Set();
   timer = null;
   lastError = "";
   live;
@@ -14825,6 +15152,61 @@ var IgnisConnector = class extends import_obsidian.Plugin {
     await this.persistSettings();
     this.schedule();
   }
+  async finishMigrationKeepLocal(path) {
+    return this.withMigrationLock(() => this.finishMigrationKeepLocalUnlocked(path));
+  }
+  async finishMigrationKeepLocalUnlocked(path) {
+    if (this.historyHold) {
+      throw new Error("Server history is not verified. The previous originals remain protected.");
+    }
+    const record = this.settings.migrations?.[path];
+    if (!record || record.scope !== this.settings.scope || !record.remoteFileId || !record.remoteCopy || this.syncing || !this.ready() || this.openInEditor(path) || this.live.isManaged(path)) {
+      throw new Error("Save both versions and close the original editor first");
+    }
+    const original = await this.snapshotMigrationSource(path);
+    const originalFile = this.app.vault.getAbstractFileByPath(path);
+    const backup = this.app.vault.getAbstractFileByPath(record.sourceCopy);
+    const remoteBackup = this.app.vault.getAbstractFileByPath(record.remoteCopy);
+    if (!(originalFile instanceof import_obsidian.TFile) || original.hash !== record.sourceHash || !(backup instanceof import_obsidian.TFile) || !(remoteBackup instanceof import_obsidian.TFile) || await this.localHash(backup) !== record.sourceHash || await this.localHash(remoteBackup) !== record.remoteHash || this.settings.baselines[record.sourceCopy]?.hash !== record.sourceHash || this.settings.baselines[record.remoteCopy]?.hash !== record.remoteHash) {
+      throw new Error("A version changed; save both again before migrating");
+    }
+    const manifest = await this.api("/vaults/" + encodeURIComponent(this.settings.vaultId) + "/manifest");
+    const remote = manifest.files.find((file) => file.path === path);
+    const serverSourceCopy = manifest.files.find((file) => file.path === record.sourceCopy);
+    const serverRemoteCopy = manifest.files.find((file) => file.path === record.remoteCopy);
+    if (!remote || !isMigrationRecordCurrent(
+      record,
+      this.settings.scope,
+      original.hash,
+      remote
+    ) || serverSourceCopy?.hash !== record.sourceHash || serverRemoteCopy?.hash !== record.remoteHash) {
+      throw new Error("Server version changed; preserve the new version first");
+    }
+    await this.retireObsoleteStages(path);
+    const afterRetirement = await this.api("/vaults/" + encodeURIComponent(this.settings.vaultId) + "/manifest");
+    const stillCurrent = afterRetirement.files.find((file) => file.path === path);
+    if (!stillCurrent || !isMigrationRecordCurrent(
+      record,
+      this.settings.scope,
+      original.hash,
+      stillCurrent
+    )) {
+      throw new Error("Server original changed during migration; copies retained for review");
+    }
+    await this.live.retireDocument?.(path);
+    delete this.settings.yjsIds[path];
+    await this.persistSettings();
+    await this.stageAndSend("modify", originalFile, {
+      fileId: stillCurrent.fileId,
+      generationId: stillCurrent.generationId,
+      hash: stillCurrent.hash,
+      revision: stillCurrent.revision
+    });
+    if (this.settings.pendingWrites.some((item) => item.path === path) || this.settings.baselines[path]?.hash !== record.sourceHash) {
+      throw new Error("Server did not yet confirm the device version as canonical; both copies remain retained.");
+    }
+    this.schedule();
+  }
   currentParticipants() {
     const path = this.app.workspace.getActiveFile()?.path || null;
     return {
@@ -15080,9 +15462,22 @@ var IgnisConnector = class extends import_obsidian.Plugin {
   ready() {
     return !!(!this.authBlocked && !this.needsReload && this.matchesScope() && this.settings.vaultId && (this.settings.authMode === "tailnet" && !!this.settings.deviceId || /^ignis_dev_[A-Za-z0-9_-]{43}$/.test(this.token)));
   }
+  onSyncStatus(listener) {
+    this.statusObservers.add(listener);
+    return () => {
+      this.statusObservers.delete(listener);
+    };
+  }
   showStatus(status) {
     this.statusText = status;
     this.renderStatus();
+    const visible = this.getCurrentStatus();
+    for (const listener of this.statusObservers) {
+      try {
+        listener(visible);
+      } catch {
+      }
+    }
   }
   renderStatus() {
     const shown = this.getCurrentStatus();
@@ -15643,10 +16038,19 @@ var IgnisConnector = class extends import_obsidian.Plugin {
       const manifest = await this.api("/vaults/" + vaultId + "/manifest");
       if (!await this.verifyJournal(manifest, startingCursor))
         return;
+      this.showStatus("Syncing \xB7 history " + startingCursor + "/" + manifest.vaultSeq);
       const changes = await readChangesThrough(
         startingCursor,
         manifest.vaultSeq,
-        (since, limit) => this.api("/vaults/" + vaultId + "/changes?since=" + since + "&limit=" + limit)
+        async (since, limit) => {
+          const page = await this.api("/vaults/" + vaultId + "/changes?since=" + since + "&limit=" + limit);
+          const entries = page.changes;
+          const latest = entries?.[entries.length - 1]?.seq;
+          if (Number.isSafeInteger(latest)) {
+            this.showStatus("Syncing \xB7 history " + Math.min(latest, manifest.vaultSeq) + "/" + manifest.vaultSeq);
+          }
+          return page;
+        }
       );
       this.settings.tombstoneProofs = retainDeletionProofs(
         this.settings.tombstoneProofs || {},
@@ -15661,9 +16065,18 @@ var IgnisConnector = class extends import_obsidian.Plugin {
       const protectedOriginals = new Set(
         (this.settings.syncIssues || []).filter((issue) => migrationNeedsPreservation(issue.reason)).map((issue) => issue.path)
       );
+      const totalRemote = manifest.files.filter((file) => this.canShare(file.path)).length;
+      let checkedRemote = 0;
+      let downloadedRemote = 0;
+      const updateRemoteProgress = () => this.showStatus("Syncing \xB7 checking files " + checkedRemote + "/" + totalRemote + " \xB7 " + downloadedRemote + " downloaded");
+      if (totalRemote)
+        updateRemoteProgress();
       for (const remote of manifest.files) {
         if (!this.canShare(remote.path))
           continue;
+        checkedRemote++;
+        if (checkedRemote === 1 || checkedRemote % 25 === 0 || checkedRemote === totalRemote)
+          updateRemoteProgress();
         remotePaths.add(remote.path);
         if (remote.size > MAX_FILE_BYTES) {
           report(remote.path, "Attachment exceeds preview size limit");
@@ -15723,6 +16136,10 @@ var IgnisConnector = class extends import_obsidian.Plugin {
           const data = await this.remoteBytes(remote);
           await this.writeLocal(remote.path, isMarkdown(remote.path) ? new TextDecoder().decode(data) : data);
           this.saveBase(remote.path, remote);
+          downloadedRemote++;
+          if (downloadedRemote === 1 || downloadedRemote % 10 === 0) {
+            updateRemoteProgress();
+          }
         } else if (!base) {
           if (localDigest === remote.hash) {
             if (this.settings.pendingWrites.some((item) => item.path === remote.path && item.type === "create")) {
@@ -15757,6 +16174,10 @@ var IgnisConnector = class extends import_obsidian.Plugin {
           const data = await this.remoteBytes(remote);
           await this.writeLocal(remote.path, isMarkdown(remote.path) ? new TextDecoder().decode(data) : data);
           this.saveBase(remote.path, remote);
+          downloadedRemote++;
+          if (downloadedRemote === 1 || downloadedRemote % 10 === 0) {
+            updateRemoteProgress();
+          }
         }
         await this.persistSettings();
       }
@@ -16080,8 +16501,11 @@ var MigrationModal = class extends import_obsidian.Modal {
   busy = false;
   feedback = "";
   itemFeedback = /* @__PURE__ */ new Map();
-  confirmPath = null;
+  confirmChoice = null;
   previewEpoch = 0;
+  diffMode = import_obsidian.Platform.isMobile ? "unified" : "split";
+  diffShowAll = false;
+  previewCache = null;
   languageOverride = (() => {
     try {
       const value = localStorage.getItem("ignis-migration-language");
@@ -16237,7 +16661,7 @@ var MigrationModal = class extends import_obsidian.Modal {
         entry.classList.add("is-selected");
       const select = this.button(entry, migrationCardLabel(issue2.path), () => {
         this.selected = issue2.path;
-        this.confirmPath = null;
+        this.confirmChoice = null;
         this.render();
       });
       select.classList.add("ignis-migration-select");
@@ -16294,43 +16718,218 @@ var MigrationModal = class extends import_obsidian.Modal {
         this.close();
       });
     }
-    const comparison = main.createDiv({ cls: "ignis-migration-comparison" });
-    comparison.setAttr("aria-label", t.comparisonLabel);
-    const source = comparison.createDiv({ cls: "ignis-migration-version" });
-    source.createEl("h4", { text: t.localLabel });
-    const localBody = source.createEl("pre", { text: t.loading });
-    const server = comparison.createDiv({ cls: "ignis-migration-version" });
-    server.createEl("h4", { text: t.remoteLabel });
-    const remoteBody = server.createEl("pre", { text: t.loading });
-    const epoch = ++this.previewEpoch;
-    void this.plugin.previewMigration(issue.path).then((data) => {
-      if (epoch !== this.previewEpoch)
+    const diffPanel = main.createDiv({ cls: "ignis-diff-panel" });
+    diffPanel.setAttr("aria-label", t.comparisonLabel);
+    const diffToolbar = diffPanel.createDiv({ cls: "ignis-diff-toolbar" });
+    const diffLegend = diffToolbar.createDiv({ cls: "ignis-diff-legend" });
+    const remoteTag = diffLegend.createEl("span", { cls: "ignis-diff-file-tag is-remote", text: t.diffRemoteHeader });
+    remoteTag.setAttr("title", t.remoteLabel);
+    const localTag = diffLegend.createEl("span", { cls: "ignis-diff-file-tag is-local", text: t.diffLocalHeader });
+    localTag.setAttr("title", t.localLabel);
+    const diffStatsEl = diffLegend.createEl("span", { cls: "ignis-diff-stats", text: "" });
+    const diffControls = diffToolbar.createDiv({ cls: "ignis-diff-controls" });
+    const unifiedBtn = this.button(diffControls, t.diffUnified, () => {
+      if (this.diffMode === "unified")
         return;
-      const preview = (value, empty) => value === null ? empty : value.length > 2200 ? value.slice(0, 2200) + "\n" + t.previewTruncated : value;
-      localBody.textContent = preview(data.local, t.localUnavailable);
-      remoteBody.textContent = preview(data.remote, t.serverUnavailable);
-    }).catch((error) => {
-      if (epoch !== this.previewEpoch)
+      this.diffMode = "unified";
+      this.render();
+    }, this.diffMode === "unified");
+    unifiedBtn.classList.add("ignis-diff-toggle");
+    unifiedBtn.setAttribute("aria-pressed", String(this.diffMode === "unified"));
+    const splitBtn = this.button(diffControls, t.diffSplit, () => {
+      if (this.diffMode === "split")
         return;
-      localBody.textContent = t.previewFailure;
-      remoteBody.textContent = error instanceof Error ? error.message : t.previewFailure;
-    });
+      this.diffMode = "split";
+      this.render();
+    }, this.diffMode === "split");
+    splitBtn.classList.add("ignis-diff-toggle");
+    splitBtn.setAttribute("aria-pressed", String(this.diffMode === "split"));
+    const contextBtn = this.button(
+      diffControls,
+      this.diffShowAll ? t.diffFullFile : t.diffChangesOnly,
+      () => {
+        this.diffShowAll = !this.diffShowAll;
+        this.render();
+      }
+    );
+    contextBtn.classList.add("ignis-diff-toggle");
+    contextBtn.setAttribute("aria-pressed", String(this.diffShowAll));
+    const diffBody = diffPanel.createDiv({ cls: "ignis-diff-body" });
+    const appendSpans = (container, text2, spans) => {
+      if (!spans || !spans.length) {
+        container.setText(text2 || " ");
+        return;
+      }
+      for (const span of spans) {
+        if (span.kind === "equal") {
+          container.appendChild(document.createTextNode(span.text));
+        } else {
+          const mark = document.createElement("mark");
+          mark.className = span.kind === "del" ? "ignis-diff-inline-del" : "ignis-diff-inline-add";
+          mark.textContent = span.text;
+          container.appendChild(mark);
+        }
+      }
+    };
+    const renderDiffContent = (local, remote) => {
+      diffBody.empty();
+      if (local === null && remote === null) {
+        diffStatsEl.setText("");
+        diffBody.createEl("div", { cls: "ignis-diff-empty", text: t.localUnavailable });
+        return;
+      }
+      if (remote === null || local === null) {
+        diffStatsEl.setText("");
+        const fallback = diffBody.createDiv({ cls: "ignis-migration-comparison" });
+        const preview = (value, empty) => value === null ? empty : value.length > 2200 ? value.slice(0, 2200) + "\n" + t.previewTruncated : value;
+        const localBox = fallback.createDiv({ cls: "ignis-migration-version" });
+        localBox.createEl("h4", { text: t.localLabel });
+        localBox.createEl("pre", { text: preview(local, t.localUnavailable) });
+        const remoteBox = fallback.createDiv({ cls: "ignis-migration-version" });
+        remoteBox.createEl("h4", { text: t.remoteLabel });
+        remoteBox.createEl("pre", { text: preview(remote, t.serverUnavailable) });
+        return;
+      }
+      const diff3 = computeConflictDiff(remote, local, 3);
+      const statParts = [`+${diff3.stats.additions}`, `-${diff3.stats.deletions}`];
+      if (diff3.stats.hunks > 0)
+        statParts.push(t.diffHunkCount(diff3.stats.hunks));
+      diffStatsEl.setText(statParts.join(" \xB7 "));
+      if (diff3.stats.truncated) {
+        diffBody.createEl("div", { cls: "ignis-diff-notice", text: t.diffTruncated });
+      }
+      if (diff3.stats.identical) {
+        diffBody.createEl("div", { cls: "ignis-diff-empty", text: t.diffIdentical });
+        return;
+      }
+      if (this.diffMode === "unified") {
+        const table = diffBody.createEl("table", { cls: "ignis-diff-table is-unified" });
+        const tbody = table.createEl("tbody");
+        const addUnifiedRow = (op) => {
+          const tr = tbody.createEl("tr", { cls: "ignis-diff-row is-" + op.kind });
+          tr.createEl("td", { cls: "ignis-diff-ln", text: op.oldLine !== null ? String(op.oldLine) : "" });
+          tr.createEl("td", { cls: "ignis-diff-ln", text: op.newLine !== null ? String(op.newLine) : "" });
+          tr.createEl("td", {
+            cls: "ignis-diff-sign",
+            text: op.kind === "add" ? "+" : op.kind === "del" ? "-" : " "
+          });
+          const codeTd = tr.createEl("td", { cls: "ignis-diff-code" });
+          appendSpans(codeTd, op.text, op.inline);
+        };
+        if (this.diffShowAll) {
+          for (const op of diff3.ops)
+            addUnifiedRow(op);
+        } else {
+          for (const hunk of diff3.hunks) {
+            if (hunk.hiddenBefore > 0) {
+              const fold = tbody.createEl("tr", { cls: "ignis-diff-fold" });
+              const td = fold.createEl("td", { text: t.diffHiddenLines(hunk.hiddenBefore) });
+              td.colSpan = 4;
+            }
+            const hRow = tbody.createEl("tr", { cls: "ignis-diff-hunk" });
+            const hTd = hRow.createEl("td", { text: hunk.header });
+            hTd.colSpan = 4;
+            for (const op of hunk.lines)
+              addUnifiedRow(op);
+          }
+        }
+      } else {
+        const table = diffBody.createEl("table", { cls: "ignis-diff-table is-split" });
+        const tbody = table.createEl("tbody");
+        const addSplitSide = (tr, op, isLeft) => {
+          if (!op) {
+            tr.createEl("td", { cls: "ignis-diff-ln is-empty", text: "" });
+            tr.createEl("td", { cls: "ignis-diff-code is-empty", text: "" });
+            return;
+          }
+          const sideCls = op.kind === "equal" ? "is-equal" : op.kind === "del" ? "is-del" : "is-add";
+          tr.createEl("td", {
+            cls: "ignis-diff-ln " + sideCls,
+            text: isLeft ? op.oldLine !== null ? String(op.oldLine) : "" : op.newLine !== null ? String(op.newLine) : ""
+          });
+          const codeTd = tr.createEl("td", { cls: "ignis-diff-code " + sideCls });
+          appendSpans(codeTd, op.text, op.inline);
+        };
+        if (this.diffShowAll) {
+          for (const row of buildSplitRows(diff3.ops)) {
+            const tr = tbody.createEl("tr", { cls: "ignis-diff-row" });
+            addSplitSide(tr, row.left, true);
+            addSplitSide(tr, row.right, false);
+          }
+        } else {
+          for (const hunk of diff3.hunks) {
+            if (hunk.hiddenBefore > 0) {
+              const fold = tbody.createEl("tr", { cls: "ignis-diff-fold" });
+              const td = fold.createEl("td", { text: t.diffHiddenLines(hunk.hiddenBefore) });
+              td.colSpan = 4;
+            }
+            const hRow = tbody.createEl("tr", { cls: "ignis-diff-hunk" });
+            const hTd = hRow.createEl("td", { text: hunk.header });
+            hTd.colSpan = 4;
+            for (const row of buildSplitRows(hunk.lines)) {
+              const tr = tbody.createEl("tr", { cls: "ignis-diff-row" });
+              addSplitSide(tr, row.left, true);
+              addSplitSide(tr, row.right, false);
+            }
+          }
+        }
+      }
+    };
+    const cached = this.previewCache?.path === issue.path ? this.previewCache : null;
+    if (cached) {
+      renderDiffContent(cached.local, cached.remote);
+    } else {
+      diffBody.createEl("div", { cls: "ignis-diff-empty", text: t.loading });
+      const epoch = ++this.previewEpoch;
+      void this.plugin.previewMigration(issue.path).then((data) => {
+        if (epoch !== this.previewEpoch)
+          return;
+        this.previewCache = { path: issue.path, local: data.local, remote: data.remote };
+        renderDiffContent(data.local, data.remote);
+      }).catch((error) => {
+        if (epoch !== this.previewEpoch)
+          return;
+        diffBody.empty();
+        diffBody.createEl("div", {
+          cls: "ignis-diff-empty",
+          text: error instanceof Error ? error.message : t.previewFailure
+        });
+      });
+    }
     if (copy2?.remoteCopy) {
       const resolve = main.createDiv({ cls: "ignis-migration-finish" });
-      resolve.createEl("p", { text: t.finishNote });
-      if (this.confirmPath === issue.path) {
-        this.button(resolve, t.confirm, () => void this.perform(async () => {
+      resolve.createEl("strong", { text: t.chooseCanonicalHeading });
+      resolve.createEl("p", { text: t.finishNoteBoth });
+      const activeConfirm = this.confirmChoice?.path === issue.path ? this.confirmChoice.target : null;
+      if (activeConfirm === "local") {
+        this.button(resolve, t.confirmLocal, () => void this.perform(async () => {
+          await this.plugin.finishMigrationKeepLocal(issue.path);
+          this.confirmChoice = null;
+          this.previewCache = null;
+          this.itemFeedback.set(issue.path, t.finishedLocal);
+        }, t.finishLocalProgress, t.finishedLocal), true);
+        this.button(resolve, t.back, () => {
+          this.confirmChoice = null;
+          this.render();
+        });
+      } else if (activeConfirm === "server") {
+        this.button(resolve, t.confirmServer, () => void this.perform(async () => {
           await this.plugin.finishMigration(issue.path);
-          this.confirmPath = null;
+          this.confirmChoice = null;
+          this.previewCache = null;
           this.itemFeedback.set(issue.path, t.finished);
         }, t.finishProgress, t.finished), true);
         this.button(resolve, t.back, () => {
-          this.confirmPath = null;
+          this.confirmChoice = null;
           this.render();
         });
       } else {
-        this.button(resolve, t.finish, () => {
-          this.confirmPath = issue.path;
+        this.button(resolve, t.finishLocal, () => {
+          this.confirmChoice = { path: issue.path, target: "local" };
+          this.render();
+        }, true);
+        this.button(resolve, t.finishServer, () => {
+          this.confirmChoice = { path: issue.path, target: "server" };
           this.render();
         });
       }
@@ -16344,9 +16943,12 @@ var ConnectorSettings = class extends import_obsidian.PluginSettingTab {
   }
   sharingEvents = [];
   sharingTimer = null;
+  unsubscribeSyncStatus = null;
   viewEpoch = 0;
   stopSharingUpdates() {
     this.viewEpoch++;
+    this.unsubscribeSyncStatus?.();
+    this.unsubscribeSyncStatus = null;
     if (this.sharingTimer !== null)
       window.clearTimeout(this.sharingTimer);
     this.sharingTimer = null;
@@ -16661,7 +17263,7 @@ var ConnectorSettings = class extends import_obsidian.PluginSettingTab {
         if (result.ok) {
           draft.token = "";
           tokenInput.value = "";
-          button.setButtonText("Connected");
+          button.setButtonText("Connection verified");
           syncButton?.setDisabled(false);
           recheckButton?.setDisabled(false);
           renderMode();
@@ -16682,6 +17284,15 @@ var ConnectorSettings = class extends import_obsidian.PluginSettingTab {
     new import_obsidian.Setting(containerEl).setName("Sync now").setDesc("Available after the server confirms this device. Conflicting local content is retained.").addButton((b) => {
       syncButton = b;
       b.setButtonText("Sync").setDisabled(!state.ready).onClick(() => void this.plugin.syncNow());
+    });
+    const liveStatus = containerEl.createDiv({ cls: "ignis-sync-live-status" });
+    liveStatus.setAttr("role", "status");
+    liveStatus.setAttr("aria-live", "polite");
+    const renderLiveStatus = (value) => liveStatus.setText("Current sync: " + value);
+    renderLiveStatus(this.plugin.getCurrentStatus());
+    this.unsubscribeSyncStatus = this.plugin.onSyncStatus((value) => {
+      if (epoch === this.viewEpoch)
+        renderLiveStatus(value);
     });
     if (state.ready && this.plugin.settings.serverUrl && state.vaultId) {
       const link = this.plugin.settings.serverUrl + "/join/" + encodeURIComponent(state.vaultId);

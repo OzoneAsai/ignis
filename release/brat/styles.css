@@ -368,3 +368,163 @@
   white-space: nowrap;
   border-radius: 3px;
 }
+
+/* Git-like conflict diff viewer (desktop & iOS, light & dark themes). */
+.ignis-diff-panel {
+  margin: 15px 0;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--background-primary);
+}
+.ignis-diff-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 9px 12px;
+  background: var(--background-secondary);
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+.ignis-diff-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: var(--font-smaller);
+}
+.ignis-diff-file-tag {
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+.ignis-diff-file-tag.is-remote {
+  background: rgba(248, 81, 73, 0.14);
+  color: var(--color-red, #cf222e);
+}
+.ignis-diff-file-tag.is-local {
+  background: rgba(46, 160, 67, 0.14);
+  color: var(--color-green, #1a7f37);
+}
+.ignis-diff-stats {
+  font-family: var(--font-monospace);
+  color: var(--text-muted);
+  font-size: 11px;
+}
+.ignis-diff-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.ignis-diff-toggle {
+  min-height: 28px;
+  padding: 3px 9px;
+  font-size: 12px;
+  border-radius: 6px;
+}
+.ignis-diff-body {
+  max-height: min(46vh, 420px);
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.ignis-diff-empty,
+.ignis-diff-notice {
+  padding: 14px 12px;
+  font-size: var(--font-smaller);
+  color: var(--text-muted);
+}
+.ignis-diff-notice {
+  background: var(--background-secondary);
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+.ignis-diff-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-monospace);
+  font-size: 12px;
+  line-height: 1.5;
+  table-layout: fixed;
+}
+.ignis-diff-table.is-unified .ignis-diff-ln { width: 38px; }
+.ignis-diff-table.is-unified .ignis-diff-sign { width: 20px; }
+.ignis-diff-table.is-split .ignis-diff-ln { width: 34px; }
+.ignis-diff-table.is-split .ignis-diff-code { width: calc(50% - 34px); }
+.ignis-diff-ln,
+.ignis-diff-sign {
+  padding: 0 5px;
+  text-align: right;
+  vertical-align: top;
+  color: var(--text-faint);
+  user-select: none;
+  border-right: 1px solid var(--background-modifier-border);
+}
+.ignis-diff-sign {
+  text-align: center;
+  padding: 0 2px;
+  font-weight: 700;
+}
+.ignis-diff-code {
+  padding: 0 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  vertical-align: top;
+  color: var(--text-normal);
+  user-select: text;
+}
+.ignis-diff-row.is-del,
+.ignis-diff-ln.is-del,
+.ignis-diff-code.is-del {
+  background: rgba(248, 81, 73, 0.13);
+}
+.ignis-diff-row.is-add,
+.ignis-diff-ln.is-add,
+.ignis-diff-code.is-add {
+  background: rgba(46, 160, 67, 0.14);
+}
+.ignis-diff-ln.is-empty,
+.ignis-diff-code.is-empty {
+  background: var(--background-secondary);
+}
+.ignis-diff-row.is-del .ignis-diff-sign { color: var(--color-red, #cf222e); }
+.ignis-diff-row.is-add .ignis-diff-sign { color: var(--color-green, #1a7f37); }
+.ignis-diff-inline-del {
+  background: rgba(248, 81, 73, 0.34);
+  color: inherit;
+  border-radius: 2px;
+  padding: 0;
+}
+.ignis-diff-inline-add {
+  background: rgba(46, 160, 67, 0.34);
+  color: inherit;
+  border-radius: 2px;
+  padding: 0;
+}
+.ignis-diff-hunk td {
+  padding: 4px 10px;
+  background: rgba(56, 139, 253, 0.12);
+  color: var(--text-muted);
+  font-size: 11px;
+  border-top: 1px solid var(--background-modifier-border);
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+.ignis-diff-fold td {
+  padding: 3px 10px;
+  text-align: center;
+  color: var(--text-faint);
+  background: var(--background-secondary);
+  font-size: 11px;
+  border-top: 1px dashed var(--background-modifier-border);
+  border-bottom: 1px dashed var(--background-modifier-border);
+}
+.ignis-migration-finish > strong {
+  width: 100%;
+  font-size: var(--font-ui-small);
+}
+@media (max-width: 720px) {
+  .ignis-diff-body { max-height: 320px; }
+  .ignis-diff-table { font-size: 11px; }
+  .ignis-diff-table.is-unified .ignis-diff-ln { width: 30px; }
+  .ignis-diff-table.is-split { table-layout: auto; }
+  .ignis-diff-finish > button { flex: 1 1 150px; }
+}
