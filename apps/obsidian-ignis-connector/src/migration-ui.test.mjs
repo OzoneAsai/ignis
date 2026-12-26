@@ -27,7 +27,7 @@ beforeAll(() => {
 });
 
 vi.mock("obsidian", () => ({
-  Plugin: class {}, PluginSettingTab: class {}, Setting: class {}, Notice: class {},
+  Plugin: class {}, PluginSettingTab: class {}, Setting: class {}, Notice: class {}, Platform: { isMobile: false },
   Modal: class {
     constructor(app) {
       this.app = app;
