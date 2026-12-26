@@ -75,6 +75,7 @@ function fixture() {
     return record;
   });
   p.finishMigration = vi.fn(async () => {});
+  p.finishMigrationKeepLocal = vi.fn(async () => {});
   return p;
 }
 const button = text => [...document.querySelectorAll(".ignis-migration-modal button")]
@@ -122,10 +123,10 @@ describe("accessible migration review in native Obsidian", () => {
     await tick();
     expect(document.querySelector(".ignis-migration-modal h2").textContent)
       .toMatch(/Keep every version/);
-    expect(document.querySelectorAll(".ignis-migration-version")).toHaveLength(2);
-    expect(document.querySelector(".ignis-migration-comparison").getAttribute("aria-label"))
+    expect(document.querySelectorAll(".ignis-diff-file-tag")).toHaveLength(2);
+    expect(document.querySelector(".ignis-diff-panel").getAttribute("aria-label"))
       .toBe("Version comparison");
-    expect(document.querySelectorAll(".ignis-migration-version pre")[0].textContent)
+    expect(document.querySelector(".ignis-diff-body").textContent)
       .toContain("Independently created");
     expect(plugin.preserveMigration).not.toHaveBeenCalled();
     expect(plugin.finishMigration).not.toHaveBeenCalled();
@@ -134,13 +135,15 @@ describe("accessible migration review in native Obsidian", () => {
     localStorage.setItem("ignis-migration-language", "en");
     const plugin = fixture();
     plugin.openSyncIssues();
-    expect(button("Finish with both versions kept")).toBeUndefined();
+    expect(button("Keep server version")).toBeUndefined();
+    expect(button("Keep this device version")).toBeUndefined();
     button("Save separate copies").click();
     await tick();
     expect(plugin.preserveMigration).toHaveBeenCalledWith(path);
     expect(document.querySelectorAll(".ignis-migration-path")).toHaveLength(2);
-    expect(button("Finish with both versions kept")).toBeTruthy();
-    button("Finish with both versions kept").click();
+    expect(button("Keep server version")).toBeTruthy();
+    expect(button("Keep this device version")).toBeTruthy();
+    button("Keep server version").click();
     expect(plugin.finishMigration).not.toHaveBeenCalled();
     expect(button("Confirm: use server version at original name")).toBeTruthy();
     button("Go back").click();
@@ -152,13 +155,27 @@ describe("accessible migration review in native Obsidian", () => {
     plugin.openSyncIssues();
     button("この2つの版を保存").click();
     await tick();
-    button("両方残して移行する").click();
+    button("サーバー版を正本にする").click();
     button("確認：元の名前をサーバー版へ切り替える").click();
     await tick();
     expect(plugin.finishMigration).toHaveBeenCalledWith(path);
     const status = document.querySelector(".ignis-migration-feedback").textContent;
     expect(status).toContain("移行完了");
     expect(status).not.toContain("元の文書はそのまま");
+  });
+  it("allows keeping this device version as canonical while retaining the server copy", async () => {
+    localStorage.setItem("ignis-migration-language", "ja");
+    const plugin = fixture();
+    plugin.openSyncIssues();
+    button("この2つの版を保存").click();
+    await tick();
+    button("この端末版を正本にする").click();
+    expect(plugin.finishMigrationKeepLocal).not.toHaveBeenCalled();
+    button("確認：この端末版を正本としてサーバーへ反映する").click();
+    await tick();
+    expect(plugin.finishMigrationKeepLocal).toHaveBeenCalledWith(path);
+    expect(document.querySelector(".ignis-migration-feedback").textContent)
+      .toContain("この端末版を正本として反映しました");
   });
   it("switches Japanese/English without changing the host app's language", async () => {
     localStorage.setItem("language", "en");
