@@ -51,6 +51,19 @@ const strings = {
     finishedLocal: "この端末版を正本として反映しました。サーバー版の保護コピーも残しています。",
     finishServer: "サーバー版を正本にする",
     confirmServer: "確認：元の名前をサーバー版へ切り替える",
+    finishKeepBoth: "両方残して解決済みにする",
+    confirmKeepBoth: "確認：両方の保護コピーを残して要対応から外す",
+    finishKeepBothProgress: "保護コピーを確認し、解決履歴へ移動しています…",
+    finishedKeepBoth: "解決済みにしました。両方の保護コピーは解決履歴から確認できます。",
+    tabPending: (count: number) => `要対応 (${count})`,
+    tabHistory: (count: number) => `解決履歴 (${count})`,
+    historyEmpty: "まだ解決履歴はありません。",
+    historyActionLabel: (action: "keep-local" | "keep-server" | "keep-both" | "local-only") =>
+      action === "keep-local" ? "この端末版を正本" :
+      action === "keep-server" ? "サーバー版を正本" :
+      action === "keep-both" ? "両方残して解決" :
+      "この端末のみ保持",
+    otherNotesSyncing: "未解決の保護は対象ファイルのみです。他のノートは通常どおり同期されます。",
     diffUnified: "Unified",
     diffSplit: "Split",
     diffChangesOnly: "差分のみ",
@@ -116,6 +129,19 @@ const strings = {
     finishedLocal: "This device version is now canonical. The server copy remains preserved.",
     finishServer: "Keep server version",
     confirmServer: "Confirm: use server version at original name",
+    finishKeepBoth: "Keep both & mark resolved",
+    confirmKeepBoth: "Confirm: keep both copies and clear from review list",
+    finishKeepBothProgress: "Recording both copies in resolution history…",
+    finishedKeepBoth: "Marked resolved. Both copies remain listed in Resolution History.",
+    tabPending: (count: number) => `Pending (${count})`,
+    tabHistory: (count: number) => `History (${count})`,
+    historyEmpty: "No resolved items yet.",
+    historyActionLabel: (action: "keep-local" | "keep-server" | "keep-both" | "local-only") =>
+      action === "keep-local" ? "Kept device" :
+      action === "keep-server" ? "Kept server" :
+      action === "keep-both" ? "Kept both" :
+      "Local-only",
+    otherNotesSyncing: "Protection only applies to the listed files. Other notes continue syncing normally.",
     diffUnified: "Unified",
     diffSplit: "Split",
     diffChangesOnly: "Changes",
