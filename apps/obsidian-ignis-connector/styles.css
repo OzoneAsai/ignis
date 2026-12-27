@@ -528,3 +528,16 @@
   .ignis-diff-table.is-split { table-layout: auto; }
   .ignis-diff-finish > button { flex: 1 1 150px; }
 }
+
+/* Keep filenames readable and ensure strong contrast in custom/warm themes. */
+.ignis-migration-detail h3 {
+  text-transform: none;
+  letter-spacing: 0;
+  word-break: break-all;
+}
+.ignis-diff-file-tag.is-remote {
+  border: 1px solid rgba(207, 34, 46, 0.35);
+}
+.ignis-diff-file-tag.is-local {
+  border: 1px solid rgba(26, 127, 55, 0.35);
+}
