@@ -1291,7 +1291,7 @@ export default class IgnisConnector extends Plugin {
     // Old CRDT identity cannot be reused for a different generation.
     delete this.settings.yjsIds[path];
     this.saveBase(path, remote);
-    await this.persistSettings();
+    await this.clearResolvedIssue(path);
     this.schedule();
   }
 
@@ -1343,17 +1343,38 @@ export default class IgnisConnector extends Plugin {
     await this.live.retireDocument?.(path);
     delete this.settings.yjsIds[path];
     await this.persistSettings();
-    await this.stageAndSend("modify", originalFile, {
-      fileId: stillCurrent.fileId,
-      generationId: stillCurrent.generationId,
-      hash: stillCurrent.hash,
-      revision: stillCurrent.revision,
-    });
+    if (stillCurrent.hash === original.hash) {
+      // Content is already byte-identical (+0/-0); accept the server generation
+      // directly without a redundant upload.
+      this.saveBase(path, stillCurrent);
+      await this.persistSettings();
+    } else {
+      await this.stageAndSend("modify", originalFile, {
+        fileId: stillCurrent.fileId,
+        generationId: stillCurrent.generationId,
+        hash: stillCurrent.hash,
+        revision: stillCurrent.revision,
+      });
+    }
     if (this.settings.pendingWrites.some(item => item.path === path) ||
         this.settings.baselines[path]?.hash !== record.sourceHash) {
       throw new Error("Server did not yet confirm the device version as canonical; both copies remain retained.");
     }
+    await this.clearResolvedIssue(path);
     this.schedule();
+  }
+
+  private async clearResolvedIssue(path: string): Promise<void> {
+    if (this.settings.migrations?.[path]) {
+      delete this.settings.migrations[path];
+    }
+    this.settings.syncIssues = (this.settings.syncIssues || [])
+      .filter(issue => issue.path !== path);
+    await this.persistSettings();
+    const remaining = this.getMigrationIssues().length;
+    this.showStatus(remaining
+      ? (remaining + (remaining === 1 ? " item needs review" : " items need review"))
+      : "Synced · server acknowledged");
   }
 
   currentParticipants() {
@@ -3201,6 +3222,8 @@ class MigrationModal extends Modal {
         this.button(resolve, t.confirmLocal, () =>
           void this.perform(async () => {
             await this.plugin.finishMigrationKeepLocal(issue.path);
+            this.issues = this.issues.filter(item => item.path !== issue.path);
+            this.selected = null;
             this.confirmChoice = null;
             this.previewCache = null;
             this.itemFeedback.set(issue.path, t.finishedLocal);
@@ -3213,6 +3236,8 @@ class MigrationModal extends Modal {
         this.button(resolve, t.confirmServer, () =>
           void this.perform(async () => {
             await this.plugin.finishMigration(issue.path);
+            this.issues = this.issues.filter(item => item.path !== issue.path);
+            this.selected = null;
             this.confirmChoice = null;
             this.previewCache = null;
             this.itemFeedback.set(issue.path, t.finished);

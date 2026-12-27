@@ -1,4 +1,4 @@
-/* Ignis Connector v0.1.5-beta.7 */
+/* Ignis Connector v0.1.5-beta.8 */
 "use strict";
 var __create = Object.create;
 var __defProp = Object.defineProperty;
@@ -15149,7 +15149,7 @@ var IgnisConnector = class extends import_obsidian.Plugin {
     }
     delete this.settings.yjsIds[path];
     this.saveBase(path, remote);
-    await this.persistSettings();
+    await this.clearResolvedIssue(path);
     this.schedule();
   }
   async finishMigrationKeepLocal(path) {
@@ -15196,16 +15196,31 @@ var IgnisConnector = class extends import_obsidian.Plugin {
     await this.live.retireDocument?.(path);
     delete this.settings.yjsIds[path];
     await this.persistSettings();
-    await this.stageAndSend("modify", originalFile, {
-      fileId: stillCurrent.fileId,
-      generationId: stillCurrent.generationId,
-      hash: stillCurrent.hash,
-      revision: stillCurrent.revision
-    });
+    if (stillCurrent.hash === original.hash) {
+      this.saveBase(path, stillCurrent);
+      await this.persistSettings();
+    } else {
+      await this.stageAndSend("modify", originalFile, {
+        fileId: stillCurrent.fileId,
+        generationId: stillCurrent.generationId,
+        hash: stillCurrent.hash,
+        revision: stillCurrent.revision
+      });
+    }
     if (this.settings.pendingWrites.some((item) => item.path === path) || this.settings.baselines[path]?.hash !== record.sourceHash) {
       throw new Error("Server did not yet confirm the device version as canonical; both copies remain retained.");
     }
+    await this.clearResolvedIssue(path);
     this.schedule();
+  }
+  async clearResolvedIssue(path) {
+    if (this.settings.migrations?.[path]) {
+      delete this.settings.migrations[path];
+    }
+    this.settings.syncIssues = (this.settings.syncIssues || []).filter((issue) => issue.path !== path);
+    await this.persistSettings();
+    const remaining = this.getMigrationIssues().length;
+    this.showStatus(remaining ? remaining + (remaining === 1 ? " item needs review" : " items need review") : "Synced \xB7 server acknowledged");
   }
   currentParticipants() {
     const path = this.app.workspace.getActiveFile()?.path || null;
@@ -16904,6 +16919,8 @@ var MigrationModal = class extends import_obsidian.Modal {
       if (activeConfirm === "local") {
         this.button(resolve, t.confirmLocal, () => void this.perform(async () => {
           await this.plugin.finishMigrationKeepLocal(issue.path);
+          this.issues = this.issues.filter((item) => item.path !== issue.path);
+          this.selected = null;
           this.confirmChoice = null;
           this.previewCache = null;
           this.itemFeedback.set(issue.path, t.finishedLocal);
@@ -16915,6 +16932,8 @@ var MigrationModal = class extends import_obsidian.Modal {
       } else if (activeConfirm === "server") {
         this.button(resolve, t.confirmServer, () => void this.perform(async () => {
           await this.plugin.finishMigration(issue.path);
+          this.issues = this.issues.filter((item) => item.path !== issue.path);
+          this.selected = null;
           this.confirmChoice = null;
           this.previewCache = null;
           this.itemFeedback.set(issue.path, t.finished);
