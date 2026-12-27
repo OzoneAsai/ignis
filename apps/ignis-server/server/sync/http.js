@@ -171,6 +171,7 @@ function createSyncRouter({ store, token, tailnetAccess = new Map() }) {
     if (!device) {
       return res.status(401).json({ code: "UNAUTHORIZED", error: "Device authorization required" });
     }
+    store.touchDevice(device.deviceId, req.params.vaultId);
     req.ignisSyncDevice = device;
     req.ignisSyncAuth = login && !match ? "tailnet" : "device";
     // The request's body and opId remain byte-for-byte compatible with old
@@ -278,6 +279,7 @@ function registerSyncChannel(wss, store, { token, tailnetAccess = new Map() } = 
       ws.close(4003, "Sync authorization failed");
       return;
     }
+    store.touchDevice(device.deviceId, ws.ignisVaultId);
     authorized.set(ws, device.deviceId);
     ws.ignisSyncAuthorized = true;
     peers.add(ws);
@@ -287,10 +289,12 @@ function registerSyncChannel(wss, store, { token, tailnetAccess = new Map() } = 
       journalLineage: store.journalLineage(ws.ignisVaultId) }));
   });
   channel.on("resume", (msg, ws) => {
-    if (!store.deviceActive(authorized.get(ws), ws.ignisVaultId)) {
+    const activeDeviceId = authorized.get(ws);
+    if (!store.deviceActive(activeDeviceId, ws.ignisVaultId)) {
       ws.close(4003, "Sync authentication required");
       return;
     }
+    store.touchDevice(activeDeviceId, ws.ignisVaultId);
     const since = msg.since;
     if (!Number.isSafeInteger(since) || since < 0) {
       ws.send(JSON.stringify({ channel: "sync", type: "error", code: "INVALID_CURSOR" }));
