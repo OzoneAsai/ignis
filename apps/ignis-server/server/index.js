@@ -179,6 +179,97 @@ app.get("/join/:vaultId", (req, res) => {
   ].join(""));
 });
 
+function escapeDeviceHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (ch) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[ch]));
+}
+
+function canViewVaultDevices(req, vaultId) {
+  if (!syncStore || !config.getVaultPath(vaultId)) return false;
+  const auth = req.get("Authorization") || "";
+  if (syncToken && auth === "Bearer " + syncToken) return true;
+  const login = tailnetPrincipal(req.headers, req.socket.remoteAddress, tailnetAccess, vaultId);
+  if (login) return true;
+  // Allow read-only inspection directly from the host Mac (loopback) when not proxied.
+  const addr = req.socket.remoteAddress || "";
+  const forwarded = req.headers["x-forwarded-for"] || req.headers["tailscale-user-login"];
+  return !forwarded && (addr === "127.0.0.1" || addr === "::1" || addr === "::ffff:127.0.0.1");
+}
+
+app.get("/sync/devices/:vaultId.json", (req, res) => {
+  const vaultId = req.params.vaultId;
+  if (!canViewVaultDevices(req, vaultId)) {
+    return res.status(401).json({ code: "UNAUTHORIZED", error: "Device list access required" });
+  }
+  res.set("Cache-Control", "no-store");
+  res.json({ vaultId, devices: syncStore.listDevices(vaultId) });
+});
+
+app.get("/sync/devices/:vaultId", (req, res) => {
+  const vaultId = req.params.vaultId;
+  if (!canViewVaultDevices(req, vaultId)) {
+    return res.status(404).type("text/plain").send("Devices view unavailable");
+  }
+  const devices = syncStore.listDevices(vaultId);
+  const activeCount = devices.filter((d) => d.revokedAt === null).length;
+  const revokedCount = devices.length - activeCount;
+  const rowsHtml = devices.length ? devices.map((d) => {
+    const statusCls = d.revokedAt === null ? "is-active" : "is-revoked";
+    const statusLabel = d.revokedAt === null ? "Active" : "Revoked";
+    const lastSeenAttr = d.lastSeenAt !== null ? String(d.lastSeenAt) : "";
+    const lastSeenText = d.lastSeenIso ? escapeDeviceHtml(d.lastSeenIso) : "Never";
+    const createdAttr = String(d.createdAt);
+    const shortId = escapeDeviceHtml(String(d.deviceId).slice(0, 8));
+    return [
+      '<tr class="', statusCls, '">',
+      '<td><strong>', escapeDeviceHtml(d.label), '</strong><div class="id">', shortId, '…</div></td>',
+      '<td><span class="badge ', statusCls, '">', statusLabel, '</span></td>',
+      '<td><time class="js-dt" data-ms="', lastSeenAttr, '">', lastSeenText, '</time><div class="rel js-rel" data-ms="', lastSeenAttr, '"></div></td>',
+      '<td><time class="js-dt" data-ms="', createdAttr, '">', escapeDeviceHtml(new Date(d.createdAt).toISOString()), '</time></td>',
+      '</tr>'
+    ].join("");
+  }).join("") : '<tr><td colspan="4" class="empty">No enrolled devices yet.</td></tr>';
+
+  res.set("Cache-Control", "no-store");
+  res.type("html").send([
+    '<!doctype html><html lang="ja"><meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    '<title>Ignis Devices · ', escapeDeviceHtml(vaultId), '</title>',
+    '<style>',
+    'body{font:14px/1.55 system-ui,-apple-system,sans-serif;margin:0;padding:24px;background:#141418;color:#f1f1f4}',
+    'main{max-width:860px;margin:0 auto}',
+    'header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:18px}',
+    'h1{margin:0;font-size:22px;letter-spacing:-.02em}',
+    '.meta{color:#a1a1ad;font-size:13px}',
+    'a.btn,button.btn{background:#26262e;color:#f1f1f4;border:1px solid #3c3c48;border-radius:8px;padding:7px 14px;font-size:13px;cursor:pointer;text-decoration:none}',
+    'table{width:100%;border-collapse:collapse;background:#1c1c22;border:1px solid #2f2f39;border-radius:12px;overflow:hidden}',
+    'th,td{padding:11px 14px;text-align:left;border-bottom:1px solid #292933;vertical-align:top}',
+    'th{font-size:12px;color:#9d9daa;font-weight:600;background:#202028}',
+    'tr:last-child td{border-bottom:0}',
+    '.id,.rel{font-size:11px;color:#8e8e9b;font-family:ui-monospace,monospace}',
+    '.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600}',
+    '.badge.is-active{background:rgba(46,160,67,.18);color:#56d364}',
+    '.badge.is-revoked{background:rgba(248,81,73,.18);color:#ff7b72}',
+    '.empty{text-align:center;color:#8e8e9b;padding:24px}',
+    '@media(max-width:640px){body{padding:14px}th:nth-child(4),td:nth-child(4){display:none}}',
+    '</style>',
+    '<main><header><div><h1>Devices · ', escapeDeviceHtml(vaultId), '</h1>',
+    '<div class="meta">Active: ', activeCount, ' · Revoked: ', revokedCount, '</div></div>',
+    '<div><a class="btn" href="/sync/devices/', encodeURIComponent(vaultId), '">更新</a> ',
+    '<a class="btn" href="/sync/devices/', encodeURIComponent(vaultId), '.json">JSON</a></div></header>',
+    '<table><thead><tr><th>Device</th><th>Status</th><th>Last seen</th><th>Created</th></tr></thead>',
+    '<tbody>', rowsHtml, '</tbody></table></main>',
+    '<script>',
+    '(function(){',
+    'function rel(ms){var d=Math.max(0,Math.floor((Date.now()-ms)/1000));if(d<60)return d+"秒前";if(d<3600)return Math.floor(d/60)+"分前";if(d<86400)return Math.floor(d/3600)+"時間前";return Math.floor(d/86400)+"日前";}',
+    'document.querySelectorAll(".js-dt").forEach(function(el){var v=Number(el.dataset.ms);if(v){el.textContent=new Date(v).toLocaleString("ja-JP",{hour12:false});}});',
+    'document.querySelectorAll(".js-rel").forEach(function(el){var v=Number(el.dataset.ms);if(v){el.textContent=rel(v);}});',
+    '})();',
+    '</script></html>'
+  ].join(""));
+});
+
 app.use("/assets", express.static(path.join(__dirname, "assets")));
 
 app.get("/ignis-offline-sw.js", (_req, res) => {

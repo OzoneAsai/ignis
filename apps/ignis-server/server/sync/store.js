@@ -272,6 +272,11 @@ class VaultSyncStore {
     this.locks = new Map();
     this.listeners = new Set();
     this.revocationListeners = new Set();
+    this.lastSeen = new Map();
+    const deviceCols = this.db.prepare("PRAGMA table_info(devices)").all();
+    if (!deviceCols.some((col) => col.name === "last_seen_at")) {
+      this.db.exec("ALTER TABLE devices ADD COLUMN last_seen_at INTEGER;");
+    }
   }
 
   close() { this.db.close(); }
@@ -326,11 +331,34 @@ class VaultSyncStore {
     return { deviceId: row.deviceId, vaultId: row.vaultId, label: row.label };
   }
 
+  touchDevice(deviceId, vaultId, now = Date.now()) {
+    if (typeof deviceId !== "string" || typeof vaultId !== "string" ||
+        !Number.isFinite(now)) return;
+    const prev = this.lastSeen.get(deviceId) || 0;
+    const seenAt = Math.max(prev, Math.floor(now));
+    this.lastSeen.set(deviceId, seenAt);
+    // Debounce SQLite writes to 15s while keeping in-memory lastSeen exact.
+    if (prev && seenAt - prev < 15000) return;
+    this.db.prepare(
+      "UPDATE devices SET last_seen_at=? WHERE device_id=? AND vault_id=? AND (last_seen_at IS NULL OR last_seen_at < ?)"
+    ).run(seenAt, deviceId, vaultId, seenAt);
+  }
+
   listDevices(vaultId) {
     this.root(vaultId);
     return this.db.prepare(
-      "SELECT device_id AS deviceId, vault_id AS vaultId, label, created_at AS createdAt, revoked_at AS revokedAt FROM devices WHERE vault_id=? ORDER BY created_at, device_id"
-    ).all(vaultId);
+      "SELECT device_id AS deviceId, vault_id AS vaultId, label, created_at AS createdAt, revoked_at AS revokedAt, last_seen_at AS lastSeenAt FROM devices WHERE vault_id=? ORDER BY created_at, device_id"
+    ).all(vaultId).map((row) => {
+      const mem = this.lastSeen.get(row.deviceId);
+      const lastSeenAt = mem !== undefined
+        ? Math.max(row.lastSeenAt ?? 0, mem)
+        : (row.lastSeenAt ?? null);
+      return {
+        ...row,
+        lastSeenAt,
+        lastSeenIso: lastSeenAt !== null ? new Date(lastSeenAt).toISOString() : null,
+      };
+    });
   }
 
   // Revealing whether a token was ever valid would aid guessing; callers

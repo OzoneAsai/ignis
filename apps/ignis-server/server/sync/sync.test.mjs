@@ -645,6 +645,17 @@ describe("Discovery and authorization primitives", () => {
     expect(reopened.authenticateDevice(one.token, "vault")).toBe(null);
     expect(reopened.authenticateDevice(two.token, "vault")?.deviceId).toBe(two.deviceId);
     expect(reopened.listDevices("vault")).toHaveLength(2);
+    expect(reopened.listDevices("vault")[0].lastSeenAt).toBe(null);
+    expect(reopened.listDevices("vault")[0].lastSeenIso).toBe(null);
+    const seen1 = 1_766_800_000_000;
+    reopened.touchDevice(two.deviceId, "vault", seen1);
+    const seenAfterFirst = reopened.listDevices("vault").find((d) => d.deviceId === two.deviceId);
+    expect(seenAfterFirst.lastSeenAt).toBe(seen1);
+    expect(seenAfterFirst.lastSeenIso).toBe(new Date(seen1).toISOString());
+    // Within 15s debounce: in-memory reflects latest immediately.
+    const seen2 = seen1 + 5000;
+    reopened.touchDevice(two.deviceId, "vault", seen2);
+    expect(reopened.listDevices("vault").find((d) => d.deviceId === two.deviceId).lastSeenAt).toBe(seen2);
   });
 
   it("matches the Syncthing checksummed canonical Device ID format", () => {
