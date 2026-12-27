@@ -65,6 +65,13 @@ type Base = TrackedFile;
 type Pending = PendingMutation;
 type SyncIssue = { path: string; reason: string };
 type StoredUndoReview = UndoReview & { scope: string; capturedAt: number };
+type ResolutionHistoryEntry = {
+  path: string;
+  action: "keep-local" | "keep-server" | "keep-both" | "local-only";
+  sourceCopy?: string;
+  remoteCopy?: string | null;
+  resolvedAt: string;
+};
 type Settings = {
   displayName: string;
   // Viewing preferences stay on THIS device; no change to peer wire identity.
@@ -93,6 +100,7 @@ type Settings = {
   syncIssues: SyncIssue[];
   undoReviews: StoredUndoReview[];
   migrations: Record<string, PreservedMigration>;
+  resolutionHistory: ResolutionHistoryEntry[];
   yjsIds: Record<string, string>;
   scope: string;
   archivedScopes: Array<{
@@ -132,7 +140,7 @@ const DEFAULT: Settings = {
   serverMediaBypassExtensions: [], deviceMediaBypassExtensions: [],
   localOnlyPaths: [],
   cursor: 0, journalLineage: "", journalProof: "", tombstoneProofs: {}, baselines: {}, pending: [], pendingWrites: [],
-  applyRemoteDeletes: false, syncIssues: [], undoReviews: [], migrations: {}, yjsIds: {},
+  applyRemoteDeletes: false, syncIssues: [], undoReviews: [], migrations: {}, resolutionHistory: [], yjsIds: {},
   scope: "", archivedScopes: []
 };
 const MAX_FILE_BYTES = 4 * 1024 * 1024;
@@ -278,6 +286,11 @@ export default class IgnisConnector extends Plugin {
       ignored ? [...previous, path] : previous.filter(item => item !== path));
     if (ignored) {
       this.settings.syncIssues = priorIssues.filter(issue => issue.path !== path);
+      this.recordResolution({
+        path,
+        action: "local-only",
+        resolvedAt: new Date().toISOString(),
+      });
     }
     try {
       // One durable snapshot for both the exclusion and the visible review
@@ -597,6 +610,13 @@ export default class IgnisConnector extends Plugin {
           (entry?.documentId === null || typeof entry?.documentId === "string") &&
           typeof entry?.capturedAt === "number") : [],
       migrations: saved?.migrations || {},
+      resolutionHistory: Array.isArray(saved?.resolutionHistory)
+        ? saved.resolutionHistory.filter((entry): entry is ResolutionHistoryEntry =>
+          typeof entry?.path === "string" &&
+          (entry?.action === "keep-local" || entry?.action === "keep-server" ||
+            entry?.action === "keep-both" || entry?.action === "local-only") &&
+          typeof entry?.resolvedAt === "string")
+        : [],
       yjsIds: saved?.yjsIds || {},
       archivedScopes: saved?.archivedScopes || []
     };
@@ -1291,6 +1311,13 @@ export default class IgnisConnector extends Plugin {
     // Old CRDT identity cannot be reused for a different generation.
     delete this.settings.yjsIds[path];
     this.saveBase(path, remote);
+    this.recordResolution({
+      path,
+      action: "keep-server",
+      sourceCopy: record.sourceCopy,
+      remoteCopy: record.remoteCopy,
+      resolvedAt: new Date().toISOString(),
+    });
     await this.clearResolvedIssue(path);
     this.schedule();
   }
@@ -1360,8 +1387,53 @@ export default class IgnisConnector extends Plugin {
         this.settings.baselines[path]?.hash !== record.sourceHash) {
       throw new Error("Server did not yet confirm the device version as canonical; both copies remain retained.");
     }
+    this.recordResolution({
+      path,
+      action: "keep-local",
+      sourceCopy: record.sourceCopy,
+      remoteCopy: record.remoteCopy,
+      resolvedAt: new Date().toISOString(),
+    });
     await this.clearResolvedIssue(path);
     this.schedule();
+  }
+
+  async resolveKeepBoth(path: string): Promise<void> {
+    return this.withMigrationLock(() => this.resolveKeepBothUnlocked(path));
+  }
+
+  private async resolveKeepBothUnlocked(path: string): Promise<void> {
+    const record = this.settings.migrations?.[path];
+    if (!record || record.scope !== this.settings.scope) {
+      throw new Error("Save both versions first before clearing this item.");
+    }
+    if (!this.openInEditor(path) && !this.live.isManaged(path)) {
+      try {
+        await this.live.retireDocument?.(path);
+      } catch {
+        /* Leave active room intact if unsettled edits exist. */
+      }
+    }
+    this.recordResolution({
+      path,
+      action: "keep-both",
+      sourceCopy: record.sourceCopy,
+      remoteCopy: record.remoteCopy,
+      resolvedAt: new Date().toISOString(),
+    });
+    await this.clearResolvedIssue(path);
+    this.schedule();
+  }
+
+  private recordResolution(entry: ResolutionHistoryEntry): void {
+    const current = Array.isArray(this.settings.resolutionHistory)
+      ? this.settings.resolutionHistory : [];
+    this.settings.resolutionHistory = [entry, ...current].slice(0, 100);
+  }
+
+  getResolutionHistory(): ResolutionHistoryEntry[] {
+    return Array.isArray(this.settings.resolutionHistory)
+      ? this.settings.resolutionHistory : [];
   }
 
   private async clearResolvedIssue(path: string): Promise<void> {
@@ -2791,9 +2863,13 @@ class MigrationModal extends Modal {
   private busy = false;
   private feedback = "";
   private readonly itemFeedback = new Map<string, string>();
-  private confirmChoice: { path: string; target: "server" | "local" } | null = null;
+  private confirmChoice: { path: string; target: "server" | "local" | "both" } | null = null;
   private previewEpoch = 0;
-  private diffMode: "unified" | "split" = Platform.isMobile ? "unified" : "split";
+  private activeTab: "pending" | "history" = "pending";
+  private diffMode: "unified" | "split" =
+    Platform.isMobile || (typeof window !== "undefined" && window.innerWidth < 960)
+      ? "unified"
+      : "split";
   private diffShowAll = false;
   private previewCache: {
     path: string;
@@ -2949,6 +3025,56 @@ class MigrationModal extends Modal {
     status.setAttr("aria-live", "polite");
     status.setText(this.feedback || t.initialStatus);
 
+    const historyEntries = this.plugin.getResolutionHistory?.() || [];
+    const tabs = contentEl.createDiv({ cls: "ignis-migration-tabs" });
+    const pendingTab = this.button(tabs, t.tabPending(issues.length), () => {
+      this.activeTab = "pending";
+      this.render();
+    });
+    pendingTab.classList.add("ignis-migration-tab");
+    if (this.activeTab === "pending") pendingTab.classList.add("is-active");
+    const historyTab = this.button(tabs, t.tabHistory(historyEntries.length), () => {
+      this.activeTab = "history";
+      this.render();
+    });
+    historyTab.classList.add("ignis-migration-tab");
+    if (this.activeTab === "history") historyTab.classList.add("is-active");
+
+    if (this.activeTab === "history") {
+      if (!historyEntries.length) {
+        contentEl.createEl("p", { text: t.historyEmpty });
+        return;
+      }
+      const list = contentEl.createDiv({ cls: "ignis-migration-history-list" });
+      for (const entry of historyEntries) {
+        const card = list.createDiv({ cls: "ignis-migration-history-entry" });
+        const head = card.createDiv({ cls: "ignis-migration-history-head" });
+        head.createEl("span", {
+          cls: "ignis-migration-history-badge",
+          text: t.historyActionLabel(entry.action),
+        });
+        head.createEl("span", {
+          cls: "ignis-migration-history-time",
+          text: entry.resolvedAt.replace("T", " ").slice(0, 19),
+        });
+        const pathEl = card.createDiv({ cls: "ignis-migration-filepath", text: entry.path });
+        pathEl.setAttr("role", "heading");
+        pathEl.setAttr("aria-level", "3");
+        const copies = [entry.sourceCopy, entry.remoteCopy].filter(Boolean) as string[];
+        for (const target of copies) {
+          const row = card.createDiv({ cls: "ignis-migration-path" });
+          row.createEl("span", { cls: "ignis-migration-path-text", text: target });
+          this.button(row, t.openCopy, () => {
+            void this.app.workspace.openLinkText(target, "", false);
+            this.close();
+          });
+        }
+      }
+      return;
+    }
+
+    contentEl.createEl("p", { cls: "ignis-migration-note", text: t.otherNotesSyncing });
+
     if (!issues.length) {
       contentEl.createEl("p", {
         text: this.lastError || t.noIssues
@@ -2978,7 +3104,9 @@ class MigrationModal extends Modal {
 
     const main = layout.createDiv({ cls: "ignis-migration-detail" });
     const issue = issues.find(item => item.path === this.selected)!;
-    main.createEl("h3", { text: issue.path });
+    const fileHeading = main.createDiv({ cls: "ignis-migration-filepath", text: issue.path });
+    fileHeading.setAttr("role", "heading");
+    fileHeading.setAttr("aria-level", "3");
     main.createEl("p", { cls: "ignis-migration-reason",
       text: migrationReason(issue.reason, language) });
     const copy = this.plugin.getPreservedMigration(issue.path);
@@ -2989,7 +3117,7 @@ class MigrationModal extends Modal {
       const paths = [copy.sourceCopy, copy.remoteCopy].filter(Boolean) as string[];
       for (const target of paths) {
         const row = saved.createDiv({ cls: "ignis-migration-path" });
-        row.setText(target);
+        row.createEl("span", { cls: "ignis-migration-path-text", text: target });
         this.button(row, t.openCopy, () => {
           void this.app.workspace.openLinkText(target, "", false);
           this.close();
@@ -3246,6 +3374,20 @@ class MigrationModal extends Modal {
           this.confirmChoice = null;
           this.render();
         });
+      } else if (activeConfirm === "both") {
+        this.button(resolve, t.confirmKeepBoth, () =>
+          void this.perform(async () => {
+            await this.plugin.resolveKeepBoth(issue.path);
+            this.issues = this.issues.filter(item => item.path !== issue.path);
+            this.selected = null;
+            this.confirmChoice = null;
+            this.previewCache = null;
+            this.itemFeedback.set(issue.path, t.finishedKeepBoth);
+          }, t.finishKeepBothProgress, t.finishedKeepBoth), true);
+        this.button(resolve, t.back, () => {
+          this.confirmChoice = null;
+          this.render();
+        });
       } else {
         this.button(resolve, t.finishLocal, () => {
           this.confirmChoice = { path: issue.path, target: "local" };
@@ -3253,6 +3395,10 @@ class MigrationModal extends Modal {
         }, true);
         this.button(resolve, t.finishServer, () => {
           this.confirmChoice = { path: issue.path, target: "server" };
+          this.render();
+        });
+        this.button(resolve, t.finishKeepBoth, () => {
+          this.confirmChoice = { path: issue.path, target: "both" };
           this.render();
         });
       }

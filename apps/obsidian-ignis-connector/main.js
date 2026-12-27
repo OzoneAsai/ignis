@@ -1,4 +1,4 @@
-/* Ignis Connector v0.1.5-beta.8 */
+/* Ignis Connector v0.1.5-beta.9 */
 "use strict";
 var __create = Object.create;
 var __defProp = Object.defineProperty;
@@ -13894,6 +13894,15 @@ var strings2 = {
     finishedLocal: "\u3053\u306E\u7AEF\u672B\u7248\u3092\u6B63\u672C\u3068\u3057\u3066\u53CD\u6620\u3057\u307E\u3057\u305F\u3002\u30B5\u30FC\u30D0\u30FC\u7248\u306E\u4FDD\u8B77\u30B3\u30D4\u30FC\u3082\u6B8B\u3057\u3066\u3044\u307E\u3059\u3002",
     finishServer: "\u30B5\u30FC\u30D0\u30FC\u7248\u3092\u6B63\u672C\u306B\u3059\u308B",
     confirmServer: "\u78BA\u8A8D\uFF1A\u5143\u306E\u540D\u524D\u3092\u30B5\u30FC\u30D0\u30FC\u7248\u3078\u5207\u308A\u66FF\u3048\u308B",
+    finishKeepBoth: "\u4E21\u65B9\u6B8B\u3057\u3066\u89E3\u6C7A\u6E08\u307F\u306B\u3059\u308B",
+    confirmKeepBoth: "\u78BA\u8A8D\uFF1A\u4E21\u65B9\u306E\u4FDD\u8B77\u30B3\u30D4\u30FC\u3092\u6B8B\u3057\u3066\u8981\u5BFE\u5FDC\u304B\u3089\u5916\u3059",
+    finishKeepBothProgress: "\u4FDD\u8B77\u30B3\u30D4\u30FC\u3092\u78BA\u8A8D\u3057\u3001\u89E3\u6C7A\u5C65\u6B74\u3078\u79FB\u52D5\u3057\u3066\u3044\u307E\u3059\u2026",
+    finishedKeepBoth: "\u89E3\u6C7A\u6E08\u307F\u306B\u3057\u307E\u3057\u305F\u3002\u4E21\u65B9\u306E\u4FDD\u8B77\u30B3\u30D4\u30FC\u306F\u89E3\u6C7A\u5C65\u6B74\u304B\u3089\u78BA\u8A8D\u3067\u304D\u307E\u3059\u3002",
+    tabPending: (count2) => `\u8981\u5BFE\u5FDC (${count2})`,
+    tabHistory: (count2) => `\u89E3\u6C7A\u5C65\u6B74 (${count2})`,
+    historyEmpty: "\u307E\u3060\u89E3\u6C7A\u5C65\u6B74\u306F\u3042\u308A\u307E\u305B\u3093\u3002",
+    historyActionLabel: (action) => action === "keep-local" ? "\u3053\u306E\u7AEF\u672B\u7248\u3092\u6B63\u672C" : action === "keep-server" ? "\u30B5\u30FC\u30D0\u30FC\u7248\u3092\u6B63\u672C" : action === "keep-both" ? "\u4E21\u65B9\u6B8B\u3057\u3066\u89E3\u6C7A" : "\u3053\u306E\u7AEF\u672B\u306E\u307F\u4FDD\u6301",
+    otherNotesSyncing: "\u672A\u89E3\u6C7A\u306E\u4FDD\u8B77\u306F\u5BFE\u8C61\u30D5\u30A1\u30A4\u30EB\u306E\u307F\u3067\u3059\u3002\u4ED6\u306E\u30CE\u30FC\u30C8\u306F\u901A\u5E38\u3069\u304A\u308A\u540C\u671F\u3055\u308C\u307E\u3059\u3002",
     diffUnified: "Unified",
     diffSplit: "Split",
     diffChangesOnly: "\u5DEE\u5206\u306E\u307F",
@@ -13955,6 +13964,15 @@ var strings2 = {
     finishedLocal: "This device version is now canonical. The server copy remains preserved.",
     finishServer: "Keep server version",
     confirmServer: "Confirm: use server version at original name",
+    finishKeepBoth: "Keep both & mark resolved",
+    confirmKeepBoth: "Confirm: keep both copies and clear from review list",
+    finishKeepBothProgress: "Recording both copies in resolution history\u2026",
+    finishedKeepBoth: "Marked resolved. Both copies remain listed in Resolution History.",
+    tabPending: (count2) => `Pending (${count2})`,
+    tabHistory: (count2) => `History (${count2})`,
+    historyEmpty: "No resolved items yet.",
+    historyActionLabel: (action) => action === "keep-local" ? "Kept device" : action === "keep-server" ? "Kept server" : action === "keep-both" ? "Kept both" : "Local-only",
+    otherNotesSyncing: "Protection only applies to the listed files. Other notes continue syncing normally.",
     diffUnified: "Unified",
     diffSplit: "Split",
     diffChangesOnly: "Changes",
@@ -14092,6 +14110,7 @@ var DEFAULT = {
   syncIssues: [],
   undoReviews: [],
   migrations: {},
+  resolutionHistory: [],
   yjsIds: {},
   scope: "",
   archivedScopes: []
@@ -14241,6 +14260,11 @@ var IgnisConnector = class extends import_obsidian.Plugin {
     );
     if (ignored) {
       this.settings.syncIssues = priorIssues.filter((issue) => issue.path !== path);
+      this.recordResolution({
+        path,
+        action: "local-only",
+        resolvedAt: (/* @__PURE__ */ new Date()).toISOString()
+      });
     }
     try {
       await this.persistSettings();
@@ -14506,6 +14530,7 @@ var IgnisConnector = class extends import_obsidian.Plugin {
       syncIssues: saved?.syncIssues || [],
       undoReviews: Array.isArray(saved?.undoReviews) ? saved.undoReviews.filter((entry) => typeof entry?.scope === "string" && typeof entry?.path === "string" && typeof entry?.deleted === "string" && entry.deleted.length <= MAX_FILE_BYTES && (entry?.operation === "undo" || entry?.operation === "redo") && (entry?.reason === "boundary-removed" || entry?.reason === "target-changed") && typeof entry?.context === "string" && (entry?.documentId === null || typeof entry?.documentId === "string") && typeof entry?.capturedAt === "number") : [],
       migrations: saved?.migrations || {},
+      resolutionHistory: Array.isArray(saved?.resolutionHistory) ? saved.resolutionHistory.filter((entry) => typeof entry?.path === "string" && (entry?.action === "keep-local" || entry?.action === "keep-server" || entry?.action === "keep-both" || entry?.action === "local-only") && typeof entry?.resolvedAt === "string") : [],
       yjsIds: saved?.yjsIds || {},
       archivedScopes: saved?.archivedScopes || []
     };
@@ -15149,6 +15174,13 @@ var IgnisConnector = class extends import_obsidian.Plugin {
     }
     delete this.settings.yjsIds[path];
     this.saveBase(path, remote);
+    this.recordResolution({
+      path,
+      action: "keep-server",
+      sourceCopy: record.sourceCopy,
+      remoteCopy: record.remoteCopy,
+      resolvedAt: (/* @__PURE__ */ new Date()).toISOString()
+    });
     await this.clearResolvedIssue(path);
     this.schedule();
   }
@@ -15210,8 +15242,46 @@ var IgnisConnector = class extends import_obsidian.Plugin {
     if (this.settings.pendingWrites.some((item) => item.path === path) || this.settings.baselines[path]?.hash !== record.sourceHash) {
       throw new Error("Server did not yet confirm the device version as canonical; both copies remain retained.");
     }
+    this.recordResolution({
+      path,
+      action: "keep-local",
+      sourceCopy: record.sourceCopy,
+      remoteCopy: record.remoteCopy,
+      resolvedAt: (/* @__PURE__ */ new Date()).toISOString()
+    });
     await this.clearResolvedIssue(path);
     this.schedule();
+  }
+  async resolveKeepBoth(path) {
+    return this.withMigrationLock(() => this.resolveKeepBothUnlocked(path));
+  }
+  async resolveKeepBothUnlocked(path) {
+    const record = this.settings.migrations?.[path];
+    if (!record || record.scope !== this.settings.scope) {
+      throw new Error("Save both versions first before clearing this item.");
+    }
+    if (!this.openInEditor(path) && !this.live.isManaged(path)) {
+      try {
+        await this.live.retireDocument?.(path);
+      } catch {
+      }
+    }
+    this.recordResolution({
+      path,
+      action: "keep-both",
+      sourceCopy: record.sourceCopy,
+      remoteCopy: record.remoteCopy,
+      resolvedAt: (/* @__PURE__ */ new Date()).toISOString()
+    });
+    await this.clearResolvedIssue(path);
+    this.schedule();
+  }
+  recordResolution(entry) {
+    const current = Array.isArray(this.settings.resolutionHistory) ? this.settings.resolutionHistory : [];
+    this.settings.resolutionHistory = [entry, ...current].slice(0, 100);
+  }
+  getResolutionHistory() {
+    return Array.isArray(this.settings.resolutionHistory) ? this.settings.resolutionHistory : [];
   }
   async clearResolvedIssue(path) {
     if (this.settings.migrations?.[path]) {
@@ -16518,7 +16588,8 @@ var MigrationModal = class extends import_obsidian.Modal {
   itemFeedback = /* @__PURE__ */ new Map();
   confirmChoice = null;
   previewEpoch = 0;
-  diffMode = import_obsidian.Platform.isMobile ? "unified" : "split";
+  activeTab = "pending";
+  diffMode = import_obsidian.Platform.isMobile || typeof window !== "undefined" && window.innerWidth < 960 ? "unified" : "split";
   diffShowAll = false;
   previewCache = null;
   languageOverride = (() => {
@@ -16661,6 +16732,55 @@ var MigrationModal = class extends import_obsidian.Modal {
     status.setAttr("role", "status");
     status.setAttr("aria-live", "polite");
     status.setText(this.feedback || t.initialStatus);
+    const historyEntries = this.plugin.getResolutionHistory?.() || [];
+    const tabs = contentEl.createDiv({ cls: "ignis-migration-tabs" });
+    const pendingTab = this.button(tabs, t.tabPending(issues.length), () => {
+      this.activeTab = "pending";
+      this.render();
+    });
+    pendingTab.classList.add("ignis-migration-tab");
+    if (this.activeTab === "pending")
+      pendingTab.classList.add("is-active");
+    const historyTab = this.button(tabs, t.tabHistory(historyEntries.length), () => {
+      this.activeTab = "history";
+      this.render();
+    });
+    historyTab.classList.add("ignis-migration-tab");
+    if (this.activeTab === "history")
+      historyTab.classList.add("is-active");
+    if (this.activeTab === "history") {
+      if (!historyEntries.length) {
+        contentEl.createEl("p", { text: t.historyEmpty });
+        return;
+      }
+      const list = contentEl.createDiv({ cls: "ignis-migration-history-list" });
+      for (const entry of historyEntries) {
+        const card = list.createDiv({ cls: "ignis-migration-history-entry" });
+        const head = card.createDiv({ cls: "ignis-migration-history-head" });
+        head.createEl("span", {
+          cls: "ignis-migration-history-badge",
+          text: t.historyActionLabel(entry.action)
+        });
+        head.createEl("span", {
+          cls: "ignis-migration-history-time",
+          text: entry.resolvedAt.replace("T", " ").slice(0, 19)
+        });
+        const pathEl = card.createDiv({ cls: "ignis-migration-filepath", text: entry.path });
+        pathEl.setAttr("role", "heading");
+        pathEl.setAttr("aria-level", "3");
+        const copies = [entry.sourceCopy, entry.remoteCopy].filter(Boolean);
+        for (const target of copies) {
+          const row = card.createDiv({ cls: "ignis-migration-path" });
+          row.createEl("span", { cls: "ignis-migration-path-text", text: target });
+          this.button(row, t.openCopy, () => {
+            void this.app.workspace.openLinkText(target, "", false);
+            this.close();
+          });
+        }
+      }
+      return;
+    }
+    contentEl.createEl("p", { cls: "ignis-migration-note", text: t.otherNotesSyncing });
     if (!issues.length) {
       contentEl.createEl("p", {
         text: this.lastError || t.noIssues
@@ -16688,7 +16808,9 @@ var MigrationModal = class extends import_obsidian.Modal {
     }
     const main = layout.createDiv({ cls: "ignis-migration-detail" });
     const issue = issues.find((item) => item.path === this.selected);
-    main.createEl("h3", { text: issue.path });
+    const fileHeading = main.createDiv({ cls: "ignis-migration-filepath", text: issue.path });
+    fileHeading.setAttr("role", "heading");
+    fileHeading.setAttr("aria-level", "3");
     main.createEl("p", {
       cls: "ignis-migration-reason",
       text: migrationReason(issue.reason, language)
@@ -16701,7 +16823,7 @@ var MigrationModal = class extends import_obsidian.Modal {
       const paths = [copy2.sourceCopy, copy2.remoteCopy].filter(Boolean);
       for (const target of paths) {
         const row = saved.createDiv({ cls: "ignis-migration-path" });
-        row.setText(target);
+        row.createEl("span", { cls: "ignis-migration-path-text", text: target });
         this.button(row, t.openCopy, () => {
           void this.app.workspace.openLinkText(target, "", false);
           this.close();
@@ -16942,6 +17064,19 @@ var MigrationModal = class extends import_obsidian.Modal {
           this.confirmChoice = null;
           this.render();
         });
+      } else if (activeConfirm === "both") {
+        this.button(resolve, t.confirmKeepBoth, () => void this.perform(async () => {
+          await this.plugin.resolveKeepBoth(issue.path);
+          this.issues = this.issues.filter((item) => item.path !== issue.path);
+          this.selected = null;
+          this.confirmChoice = null;
+          this.previewCache = null;
+          this.itemFeedback.set(issue.path, t.finishedKeepBoth);
+        }, t.finishKeepBothProgress, t.finishedKeepBoth), true);
+        this.button(resolve, t.back, () => {
+          this.confirmChoice = null;
+          this.render();
+        });
       } else {
         this.button(resolve, t.finishLocal, () => {
           this.confirmChoice = { path: issue.path, target: "local" };
@@ -16949,6 +17084,10 @@ var MigrationModal = class extends import_obsidian.Modal {
         }, true);
         this.button(resolve, t.finishServer, () => {
           this.confirmChoice = { path: issue.path, target: "server" };
+          this.render();
+        });
+        this.button(resolve, t.finishKeepBoth, () => {
+          this.confirmChoice = { path: issue.path, target: "both" };
           this.render();
         });
       }

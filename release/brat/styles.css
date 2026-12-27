@@ -68,10 +68,12 @@
 }
 .ignis-migration-button {
   min-height: 36px;
+  padding: 6px 14px;
   max-width: 100%;
   white-space: normal;
   text-wrap: balance;
   cursor: pointer;
+  line-height: 1.3;
 }
 .ignis-migration-button:focus-visible,
 .ignis-migration-select:focus-visible {
@@ -128,10 +130,83 @@
   overflow-wrap: anywhere;
 }
 .ignis-migration-detail { min-width: 0; }
-.ignis-migration-detail h3 {
+.ignis-migration-detail h3,
+.ignis-migration-filepath {
   margin: 4px 0 8px;
   font-size: var(--font-ui-medium);
+  font-weight: 700;
+  line-height: 1.45;
+  position: static;
+  display: block;
   overflow-wrap: anywhere;
+  word-break: break-all;
+  text-transform: none;
+  letter-spacing: 0;
+  text-shadow: none;
+  color: var(--text-normal);
+}
+.ignis-migration-filepath::before,
+.ignis-migration-filepath::after {
+  content: none !important;
+  display: none !important;
+}
+.ignis-migration-tabs {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 12px;
+  flex-wrap: wrap;
+}
+.ignis-migration-tab {
+  min-height: 32px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: var(--font-smaller);
+  font-weight: 600;
+}
+.ignis-migration-tab.is-active {
+  background: var(--interactive-accent);
+  color: var(--text-on-accent);
+  border-color: var(--interactive-accent);
+}
+.ignis-migration-history-list {
+  display: grid;
+  gap: 10px;
+}
+.ignis-migration-history-entry {
+  padding: 12px 14px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 12px;
+  background: var(--background-secondary);
+  min-width: 0;
+}
+.ignis-migration-history-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.ignis-migration-history-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-primary);
+  color: var(--text-normal);
+}
+.ignis-migration-history-time {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-family: var(--font-monospace);
+}
+.ignis-migration-note {
+  font-size: var(--font-smaller);
+  color: var(--text-muted);
+  margin: 6px 0 0;
+  line-height: 1.5;
 }
 .ignis-migration-reason { color: var(--text-muted); margin: 0 0 13px; }
 .ignis-migration-saved {
@@ -151,7 +226,15 @@
   padding: 7px 0;
   border-top: 1px solid var(--background-modifier-border);
   overflow-wrap: anywhere;
+  word-break: break-all;
   font-size: var(--font-small);
+  min-width: 0;
+}
+.ignis-migration-path-text {
+  flex: 1 1 200px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-all;
 }
 .ignis-migration-actions, .ignis-migration-finish {
   display: flex;
@@ -400,12 +483,20 @@
   border-radius: 999px;
 }
 .ignis-diff-file-tag.is-remote {
-  background: rgba(248, 81, 73, 0.14);
-  color: var(--color-red, #cf222e);
+  background: rgba(207, 34, 46, 0.14);
+  color: #a40e26;
 }
 .ignis-diff-file-tag.is-local {
-  background: rgba(46, 160, 67, 0.14);
-  color: var(--color-green, #1a7f37);
+  background: rgba(26, 127, 55, 0.14);
+  color: #116329;
+}
+.theme-dark .ignis-diff-file-tag.is-remote {
+  background: rgba(248, 81, 73, 0.22);
+  color: #ff7b72;
+}
+.theme-dark .ignis-diff-file-tag.is-local {
+  background: rgba(46, 160, 67, 0.22);
+  color: #56d364;
 }
 .ignis-diff-stats {
   font-family: var(--font-monospace);
@@ -419,7 +510,7 @@
 }
 .ignis-diff-toggle {
   min-height: 28px;
-  padding: 3px 9px;
+  padding: 4px 10px;
   font-size: 12px;
   border-radius: 6px;
 }
@@ -529,15 +620,9 @@
   .ignis-diff-finish > button { flex: 1 1 150px; }
 }
 
-/* Keep filenames readable and ensure strong contrast in custom/warm themes. */
-.ignis-migration-detail h3 {
-  text-transform: none;
-  letter-spacing: 0;
-  word-break: break-all;
-}
 .ignis-diff-file-tag.is-remote {
-  border: 1px solid rgba(207, 34, 46, 0.35);
+  border: 1px solid rgba(164, 14, 38, 0.42);
 }
 .ignis-diff-file-tag.is-local {
-  border: 1px solid rgba(26, 127, 55, 0.35);
+  border: 1px solid rgba(17, 99, 41, 0.42);
 }
