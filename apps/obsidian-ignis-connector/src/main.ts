@@ -2046,18 +2046,22 @@ export default class IgnisConnector extends Plugin {
     if (!bytes) throw new AttachmentStillWriting("Attachment is still changing: " + file.path);
     return { contentBase64: encodeBase64(bytes) };
   }
+  private async ensureParentFolders(path: string) {
+    let parent = "";
+    for (const segment of path.split("/").slice(0, -1)) {
+      parent = parent ? parent + "/" + segment : segment;
+      const existing = this.app.vault.getAbstractFileByPath(parent);
+      if (existing === null) await this.app.vault.createFolder(parent);
+      else if (existing instanceof TFile) {
+        throw new Error("Parent folder occupied by file: " + parent);
+      }
+    }
+  }
+
   private async writeLocal(path: string, data: string | ArrayBuffer) {
     this.quiet.add(path);
     try {
-      let parent = "";
-      for (const segment of path.split("/").slice(0, -1)) {
-        parent = parent ? parent + "/" + segment : segment;
-        const existing = this.app.vault.getAbstractFileByPath(parent);
-        if (existing === null) await this.app.vault.createFolder(parent);
-        else if (existing instanceof TFile) {
-          throw new Error("Parent folder occupied by file: " + parent);
-        }
-      }
+      await this.ensureParentFolders(path);
       const file = this.app.vault.getAbstractFileByPath(path);
       if (file instanceof TFile) {
         if (typeof data === "string") await this.app.vault.modify(file, data);
@@ -2358,6 +2362,7 @@ export default class IgnisConnector extends Plugin {
       await this.persistSettings();
       const local = this.localFiles();
       const remotePaths = new Set<string>();
+      const unresolvedMoveSources = new Set<string>();
       const conflicts: SyncIssue[] = [];
       const report = (path: string, reason: string) =>
         conflicts.push({ path, reason });
@@ -2394,16 +2399,38 @@ export default class IgnisConnector extends Plugin {
           const [oldPath, oldBase] = oldEntry;
           const previousLocal = local.get(oldPath);
           const targetLocal = local.get(remote.path);
-          const isClean = previousLocal &&
-            await this.localHash(previousLocal) === oldBase.hash;
-          if (!isClean || targetLocal || this.openInEditor(oldPath)) {
+          unresolvedMoveSources.add(oldPath);
+          if (!previousLocal || targetLocal || this.openInEditor(oldPath)) {
+            report(remote.path, "Remote move requires review");
+            continue;
+          }
+          let isClean: boolean;
+          try {
+            isClean = await this.localHash(previousLocal) === oldBase.hash;
+          } catch (error) {
+            console.warn("[ignis-connector] Remote move source unavailable", error);
+            report(remote.path, "Remote move source unavailable");
+            continue;
+          }
+          if (!isClean) {
             report(remote.path, "Remote move requires review");
             continue;
           }
           this.quiet.add(oldPath);
           this.quiet.add(remote.path);
           try {
-            await this.app.vault.rename(previousLocal, remote.path);
+            try {
+              await this.ensureParentFolders(remote.path);
+              if (await this.app.vault.adapter.exists(remote.path)) {
+                throw new Error("Remote move target already exists: " + remote.path);
+              }
+              await this.app.vault.rename(previousLocal, remote.path);
+            } catch (error) {
+              console.warn("[ignis-connector] Remote move requires review", error);
+              report(remote.path, "Remote move failed; local original retained");
+              continue;
+            }
+            unresolvedMoveSources.delete(oldPath);
             local.delete(oldPath);
             local.set(remote.path, previousLocal);
             this.settings.baselines[remote.path] = oldBase;
@@ -2545,6 +2572,7 @@ export default class IgnisConnector extends Plugin {
       // Only an explicit tombstone for the same file generation may trigger
       // local trash, and only after verifying the local bytes are unchanged.
       for (const path of Object.keys(this.settings.baselines)) {
+        if (unresolvedMoveSources.has(path)) continue;
         if (!this.canShare(path)) continue;
         const base = this.settings.baselines[path];
         const absence = classifySnapshotAbsence(
