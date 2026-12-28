@@ -295,6 +295,36 @@ describe("native iPhone/desktop preserve-first document migration", () => {
     await expect(plugin.finishMigration(ORIGINAL)).rejects.toThrow(/Save both versions/i);
   });
 
+  it("restores a missing server original only after explicit device-version confirmation", async () => {
+    const { plugin, content, serverFiles } = fixture({ server: null,
+      issue: "Remote missing; retained locally" });
+    plugin.settings.baselines[ORIGINAL] = {
+      fileId: "old-file", generationId: "old-generation", hash: hash(SOURCE), revision: 1
+    };
+    const state = await plugin.preserveMigration(ORIGINAL);
+    expect(serverFiles.some(file => file.path === ORIGINAL)).toBe(false);
+    await plugin.finishMigrationKeepLocal(ORIGINAL);
+    expect(serverFiles.find(file => file.path === ORIGINAL)?.hash).toBe(hash(SOURCE));
+    expect(content.get(ORIGINAL)).toBe(SOURCE);
+    expect(content.get(state.sourceCopy)).toBe(SOURCE);
+    expect(plugin.settings.baselines[ORIGINAL].fileId).not.toBe("old-file");
+    expect(plugin.settings.syncIssues).toHaveLength(0);
+  });
+
+  it("refuses to recreate a missing original if its server identity moved", async () => {
+    const { plugin, content, serverFiles } = fixture({ server: null,
+      issue: "Remote missing; retained locally" });
+    plugin.settings.baselines[ORIGINAL] = {
+      fileId: "old-file", generationId: "old-generation", hash: hash(SOURCE), revision: 1
+    };
+    const state = await plugin.preserveMigration(ORIGINAL);
+    serverFiles.push({ path: "Project/Moved.md", fileId: "old-file",
+      generationId: "old-generation", hash: hash(SOURCE), revision: 1, size: SOURCE.length });
+    await expect(plugin.finishMigrationKeepLocal(ORIGINAL)).rejects.toThrow(/was moved/);
+    expect(serverFiles.some(file => file.path === ORIGINAL)).toBe(false);
+    expect(content.get(state.sourceCopy)).toBe(SOURCE);
+  });
+
   it("does not mark a second copy saved if its server write fails", async () => {
     const { plugin, content } = fixture();
     const originalSend = plugin.sendOperation;

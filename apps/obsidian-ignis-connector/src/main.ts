@@ -1331,6 +1331,10 @@ export default class IgnisConnector extends Plugin {
       throw new Error("Server history is not verified. The previous originals remain protected.");
     }
     const record = this.settings.migrations?.[path];
+    if (record && record.scope === this.settings.scope &&
+        record.remoteFileId === null && record.remoteCopy === null) {
+      return this.restoreMissingRemoteFromLocal(path, record);
+    }
     if (!record || record.scope !== this.settings.scope || !record.remoteFileId ||
         !record.remoteCopy || this.syncing || !this.ready() ||
         this.openInEditor(path) || this.live.isManaged(path)) {
@@ -1393,6 +1397,54 @@ export default class IgnisConnector extends Plugin {
       sourceCopy: record.sourceCopy,
       remoteCopy: record.remoteCopy,
       resolvedAt: new Date().toISOString(),
+    });
+    await this.clearResolvedIssue(path);
+    this.schedule();
+  }
+
+  private async restoreMissingRemoteFromLocal(path: string, record: PreservedMigration): Promise<void> {
+    if (!this.ready() || !this.canShare(path) || this.syncing ||
+        this.openInEditor(path) || this.live.isManaged(path) ||
+        this.settings.pending.some(op => op.path === path || op.toPath === path) ||
+        !this.getMigrationIssues().some(issue => issue.path === path &&
+          /Remote missing|Remote deleted/i.test(issue.reason))) {
+      throw new Error("Close the original note and resolve pending moves before restoring the server file");
+    }
+    const original = this.app.vault.getAbstractFileByPath(path);
+    const backup = this.app.vault.getAbstractFileByPath(record.sourceCopy);
+    if (!(original instanceof TFile) || !(backup instanceof TFile) ||
+        await this.localHash(original) !== record.sourceHash ||
+        await this.localHash(backup) !== record.sourceHash ||
+        this.settings.baselines[record.sourceCopy]?.hash !== record.sourceHash) {
+      throw new Error("Local original or preserved copy changed; save the version again");
+    }
+    const vaultId = encodeURIComponent(this.settings.vaultId);
+    const oldBase = this.settings.baselines[path];
+    const verifyMissing = async () => {
+      const manifest = await this.api("/vaults/" + vaultId + "/manifest") as Manifest;
+      if (manifest.files.some(file => file.path === path ||
+          (oldBase && file.fileId === oldBase.fileId))) {
+        throw new Error("Server original exists or was moved; resync and review it first");
+      }
+      if (manifest.files.find(file => file.path === record.sourceCopy)?.hash !== record.sourceHash) {
+        throw new Error("Server has not verified the preserved local version");
+      }
+    };
+    await verifyMissing();
+    await this.retireObsoleteStages(path);
+    await verifyMissing();
+    await this.live.retireDocument?.(path);
+    delete this.settings.yjsIds[path];
+    await this.persistSettings();
+    await this.stageAndSend("create", original, undefined, record.sourceHash);
+    if (this.settings.pendingWrites.some(item => item.path === path) ||
+        this.settings.baselines[path]?.hash !== record.sourceHash ||
+        this.settings.baselines[path]?.fileId === oldBase?.fileId) {
+      throw new Error("Server has not confirmed the restored original; preserved copy retained");
+    }
+    this.recordResolution({
+      path, action: "keep-local", sourceCopy: record.sourceCopy,
+      remoteCopy: null, resolvedAt: new Date().toISOString(),
     });
     await this.clearResolvedIssue(path);
     this.schedule();
@@ -2208,7 +2260,7 @@ export default class IgnisConnector extends Plugin {
     }
   }
   private async stageAndSend(
-    type: "create" | "modify", file: TFile, base?: Base
+    type: "create" | "modify", file: TFile, base?: Base, expectedHash?: string
   ): Promise<void> {
     if (!this.canShare(file.path)) return;
     const payload = await this.payloadFor(file);
@@ -2216,6 +2268,9 @@ export default class IgnisConnector extends Plugin {
       textEncoder.encode(payload.content) :
       Uint8Array.from(atob(payload.contentBase64), (ch) => ch.charCodeAt(0));
     const digest = await sha256(bytes);
+    if (expectedHash !== undefined && digest !== expectedHash) {
+      throw new Error("Original changed after review; save the version again");
+    }
     const staged = stageWrite(this.settings.pendingWrites, {
       type, path: file.path, opId: crypto.randomUUID(),
       ...payload, localHash: digest,
@@ -3369,10 +3424,16 @@ class MigrationModal extends Modal {
       });
     }
 
-    if (copy?.remoteCopy) {
+    const localOnlyRecovery = !!copy && !copy.remoteCopy &&
+      /Remote missing|Remote deleted/i.test(issue.reason);
+    if (!history && (copy?.remoteCopy || localOnlyRecovery)) {
       const resolve = main.createDiv({ cls: "ignis-migration-finish" });
       resolve.createEl("strong", { text: t.chooseCanonicalHeading });
-      resolve.createEl("p", { text: t.finishNoteBoth });
+      resolve.createEl("p", { text: localOnlyRecovery
+        ? (language === "ja"
+          ? "サーバー側の原本が存在しません。端末版を元のファイル名で新規登録できます。別名の保護コピーも残ります。元のノートを閉じてから実行してください。"
+          : "The server original is missing. Restore the device version at the original filename. The preserved copy remains. Close the original note first.")
+        : t.finishNoteBoth });
       const activeConfirm = this.confirmChoice?.path === issue.path ? this.confirmChoice.target : null;
       if (activeConfirm === "local") {
         this.button(resolve, t.confirmLocal, () =>
@@ -3382,8 +3443,12 @@ class MigrationModal extends Modal {
             this.selected = null;
             this.confirmChoice = null;
             this.previewCache = null;
-            this.itemFeedback.set(issue.path, t.finishedLocal);
-          }, t.finishLocalProgress, t.finishedLocal), true);
+            this.itemFeedback.set(issue.path, localOnlyRecovery
+              ? (language === "ja" ? "端末版を正本として再登録しました。" : "Device version restored as canonical.")
+              : t.finishedLocal);
+          }, t.finishLocalProgress, localOnlyRecovery
+            ? (language === "ja" ? "端末版を正本として再登録しました。" : "Device version restored as canonical.")
+            : t.finishedLocal), true);
         this.button(resolve, t.back, () => {
           this.confirmChoice = null;
           this.render();
@@ -3421,14 +3486,16 @@ class MigrationModal extends Modal {
           this.confirmChoice = { path: issue.path, target: "local" };
           this.render();
         }, true);
-        this.button(resolve, t.finishServer, () => {
-          this.confirmChoice = { path: issue.path, target: "server" };
-          this.render();
-        });
-        this.button(resolve, t.finishKeepBoth, () => {
-          this.confirmChoice = { path: issue.path, target: "both" };
-          this.render();
-        });
+        if (!localOnlyRecovery) {
+          this.button(resolve, t.finishServer, () => {
+            this.confirmChoice = { path: issue.path, target: "server" };
+            this.render();
+          });
+          this.button(resolve, t.finishKeepBoth, () => {
+            this.confirmChoice = { path: issue.path, target: "both" };
+            this.render();
+          });
+        }
       }
     }
   }

@@ -177,6 +177,31 @@ describe("accessible migration review in native Obsidian", () => {
     expect(document.querySelector(".ignis-migration-feedback").textContent)
       .toContain("この端末版を正本として反映しました");
   });
+  it("offers the device as canonical when only a preserved local version exists", async () => {
+    localStorage.setItem("ignis-migration-language", "en");
+    const plugin = fixture();
+    plugin.settings.syncIssues = [{ path, reason: "Remote missing; retained locally" }];
+    plugin.preserveMigration = vi.fn(async () => {
+      const record = {
+        scope: plugin.settings.scope, path, sourceHash: "a".repeat(64),
+        sourceCopy: "Drafts/shared (iPhone).md", remoteHash: null,
+        remoteCopy: null, remoteFileId: null, remoteGenerationId: null
+      };
+      plugin.settings.migrations[path] = record;
+      return record;
+    });
+    plugin.openSyncIssues();
+    expect(button("Keep this device version")).toBeUndefined();
+    button("Save separate copies").click();
+    await tick();
+    expect(button("Keep server version")).toBeUndefined();
+    expect(button("Keep this device version")).toBeTruthy();
+    button("Keep this device version").click();
+    expect(plugin.finishMigrationKeepLocal).not.toHaveBeenCalled();
+    button("Confirm: keep this device version as canonical").click();
+    await tick();
+    expect(plugin.finishMigrationKeepLocal).toHaveBeenCalledWith(path);
+  });
   it("switches Japanese/English without changing the host app's language", async () => {
     localStorage.setItem("language", "en");
     const plugin = fixture();
